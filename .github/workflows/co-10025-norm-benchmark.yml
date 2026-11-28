@@ -1,0 +1,28 @@
+name: Benchmark the six elliptic norm phases
+on:
+  push:
+    branches: [co-10025-norm-benchmark-20261128]
+permissions: {}
+jobs:
+  norm:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Fetch the pinned experiment
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source config core.sparseCheckout true
+          mkdir -p source/.git/info
+          printf 'research/co-10025-norm/\n' > source/.git/info/sparse-checkout
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check six exact finite phase families
+        working-directory: source/research/co-10025-norm
+        run: |
+          set -euo pipefail
+          c++ -std=c++17 -O3 -mpopcnt affine_10025_elliptic_norm.cpp -o norm
+          timeout 96 /usr/bin/time -f 'elapsed_seconds=%e rss_kib=%M' \
+            python3 run_10025_norm_six.py --binary ./norm --output-directory results
