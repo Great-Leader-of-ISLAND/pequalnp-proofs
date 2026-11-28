@@ -1,0 +1,38 @@
+name: Benchmark PG4 hyperoval degree orbits
+on:
+  push:
+    branches: [co-9348-hyperoval-benchmark-20261128]
+permissions: {}
+jobs:
+  degree:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Fetch the pinned experiment
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source config core.sparseCheckout true
+          mkdir -p source/.git/info
+          printf 'research/co-9348-hyperoval/\n' > source/.git/info/sparse-checkout
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install the pinned solver
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/degree-venv"
+          "$RUNNER_TEMP/degree-venv/bin/python" -m pip install --disable-pip-version-check 'python-sat==1.9.dev25'
+      - name: Probe all parity shards with bounded SAT
+        working-directory: source/research/co-9348-hyperoval
+        run: |
+          set -euo pipefail
+          py="$RUNNER_TEMP/degree-venv/bin/python"
+          for shard in 0 1 2 3 4 5 6; do
+            file="degree-shard-$shard.json"
+            timeout 50 /usr/bin/time -f 'elapsed_seconds=%e rss_kib=%M' "$py" \
+              pg4_hyperoval_degrees14.py evidence/9348-statement.txt evidence/9341-hyperoval-generators.json \
+              "$file" --shard "$shard" --seconds 42 --case-seconds .8 --backend sat
+            "$py" -c "import json,sys; p=json.load(open(sys.argv[1])); print('SHARD_RESULT',json.dumps(p,separators=(',',':')))" "$file"
+          done
