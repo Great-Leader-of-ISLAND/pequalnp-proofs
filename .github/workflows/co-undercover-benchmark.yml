@@ -1,0 +1,37 @@
+name: Calibrate pinned UndercoverBMF
+on:
+  push:
+    branches: [co-undercover-benchmark-20261128]
+permissions: {}
+jobs:
+  benchmark:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the experiment harness
+        run: |
+          set -euo pipefail
+          git init -q study
+          git -C study config core.sparseCheckout true
+          mkdir -p study/.git/info
+          printf 'research/co-undercover/\n' > study/.git/info/sparse-checkout
+          git -C study fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C study checkout -q --detach FETCH_HEAD
+          test "$(git -C study rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Build the external GPL-3.0 solver from its original source
+        run: |
+          set -euo pipefail
+          revision=6cee3e96779862705fce66641642eeed4b5a3914
+          git init -q undercover
+          git -C undercover fetch -q --depth=1 --no-tags https://github.com/FlorentAvellaneda/UndercoverBMF.git "$revision"
+          git -C undercover checkout -q --detach FETCH_HEAD
+          test "$(git -C undercover rev-parse HEAD)" = "$revision"
+          cmake -S undercover -B undercover-build > "$RUNNER_TEMP/co-undercover-build.log" 2>&1
+          timeout 105 cmake --build undercover-build --parallel 1 >> "$RUNNER_TEMP/co-undercover-build.log" 2>&1 || { tail -45 "$RUNNER_TEMP/co-undercover-build.log"; exit 1; }
+      - name: Independently replay every factorization
+        run: |
+          set -euo pipefail
+          harness=study/research/co-undercover
+          timeout 70 /usr/bin/time -f 'elapsed_seconds=%e rss_kib=%M' python3 "$harness/benchmark_undercover.py" \
+            undercover-build/inferbmf "$harness/10025-statement.txt" "$harness/9348-statement.txt"
