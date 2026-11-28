@@ -1,0 +1,53 @@
+name: Benchmark packed G11 solver
+on:
+  push:
+    branches: [co-g11-packed-benchmark-20261128]
+permissions: {}
+jobs:
+  benchmark:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the exact benchmark revision
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source config core.sparseCheckout true
+          mkdir -p source/.git/info
+          printf 'research/co-g11/\n' > source/.git/info/sparse-checkout
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install the pinned SAT solver
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/g11-venv"
+          "$RUNNER_TEMP/g11-venv/bin/python" -m pip install --disable-pip-version-check 'python-sat==1.9.dev25'
+      - name: Replay small circuit controls
+        working-directory: source/research/co-g11
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/g11-venv/bin/python" - <<'PY'
+          import runpy
+          m = runpy.run_path('17885-packed-sat.py')
+          for gates, terms, expect in [(0, 2, False), (0, 3, True), (1, 2, True), (1, 1, False)]:
+              for normalized in (False, True):
+                  clauses, _, decode = m['encode']([11,21,38], gates, terms, 3, 3, 0, normalized=normalized)
+                  status, model = m['solve'](clauses, 2)
+                  assert status is expect, (gates, terms, normalized, status)
+                  if status:
+                      m['audit_clauses'](clauses, model)
+                      m['replay']([11,21,38], *decode(model), 3, 3, 0)
+          print('Eight independent settings matched their expected outcome.')
+          PY
+      - name: Compare normalized term-count branches
+        working-directory: source/research/co-g11
+        run: |
+          set -euo pipefail
+          for term in 6 5; do
+            timeout 55 /usr/bin/time -f 'elapsed_seconds=%e rss_kib=%M' \
+              "$RUNNER_TEMP/g11-venv/bin/python" 17885-packed-sat.py statement.txt \
+              "result-$term.json" --terms "$term" --normalized --seconds 40
+            cat "result-$term.json"
+          done
