@@ -1,0 +1,51 @@
+name: Benchmark exact recoloring of two 14-slot candidates
+on:
+  push:
+    branches: [co-9348-color-benchmark-20261128]
+permissions: {}
+jobs:
+  recolor:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the benchmark commit
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source config core.sparseCheckout true
+          mkdir -p source/.git/info
+          printf 'research/co-9348/\n' > source/.git/info/sparse-checkout
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install the pinned solver
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/pg4-venv"
+          "$RUNNER_TEMP/pg4-venv/bin/python" -m pip install --disable-pip-version-check 'python-sat==1.9.dev25'
+      - name: Verify exact recoloring controls
+        working-directory: source/research/co-9348
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/pg4-venv/bin/python" - <<'PY'
+          from coloring_repair import repair
+          from rectangle import Problem
+          p = Problem((2,1),2,2,'')
+          for incremental in (False, True):
+              r = repair(p,[0,0],[0,1],1,incremental=incremental)
+              assert [x['status'] for x in r] == ['RESTRICTED_CNF_UNSAT', 'SAT_MODEL_CHECKED'], r
+              assert r[1]['changed_cells'] == 1
+          print('Positive, negative, and incremental controls passed.')
+          PY
+      - name: Compare two independently replayed candidates
+        working-directory: source/research/co-9348
+        run: |
+          set -euo pipefail
+          for candidate in first second; do
+            timeout 85 /usr/bin/time -f 'elapsed_seconds=%e rss_kib=%M' \
+              "$RUNNER_TEMP/pg4-venv/bin/python" coloring_repair.py statement.txt "$candidate.json" \
+              "$candidate-results.json" --slots 14 --radius 19 --radius 28 --seconds 32 --incremental
+            printf 'Candidate %s\n' "$candidate"
+            cat "$candidate-results.json"
+          done
