@@ -22,12 +22,15 @@ jobs:
       - name: Build the external GPL-3.0 solver from its original source
         run: |
           set -euo pipefail
+          timeout 55 sudo apt-get update -qq
+          timeout 45 sudo apt-get install -y -qq --no-install-recommends libboost-dev
+          test -r /usr/include/boost/tokenizer.hpp
           revision=6cee3e96779862705fce66641642eeed4b5a3914
           git init -q undercover
           git -C undercover fetch -q --depth=1 --no-tags https://github.com/FlorentAvellaneda/UndercoverBMF.git "$revision"
           git -C undercover checkout -q --detach FETCH_HEAD
           test "$(git -C undercover rev-parse HEAD)" = "$revision"
-          cmake -S undercover -B undercover-build > "$RUNNER_TEMP/co-undercover-build.log" 2>&1
+          cmake -S undercover -B undercover-build > "$RUNNER_TEMP/co-undercover-build.log" 2>&1 || { tail -45 "$RUNNER_TEMP/co-undercover-build.log"; exit 1; }
           timeout 105 cmake --build undercover-build --parallel 1 >> "$RUNNER_TEMP/co-undercover-build.log" 2>&1 || { tail -45 "$RUNNER_TEMP/co-undercover-build.log"; exit 1; }
       - name: Independently replay every factorization
         run: |
