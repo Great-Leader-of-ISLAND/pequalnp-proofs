@@ -1,0 +1,65 @@
+name: Verify generated rectangle calibration
+on:
+  push:
+    branches: [co-rectangle-calibration-20261128]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork == true && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: '2'
+      UPSTREAM: '4184fed30d62d26f480cc4d1c0eb4774093b0ec7'
+      CANDIDATE_SHA256: '7ab45ae0af972d861155f2353f6023c3352d06a683587c9ba24412c41d125e8b'
+    steps:
+      - name: Fetch the exact calibration file and the pinned upstream base
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          file=source/research/CoRectangleCalibration.lean
+          echo "$CANDIDATE_SHA256  $file" | sha256sum -c -
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
+          cp "$file" project/lean/CoRectangleCalibration.lean
+      - name: Install the pinned Lean toolchain
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Fetch the Mathlib cache and build the definitions
+        working-directory: project/lean
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          lean --version
+          lake exe cache get
+          lake build PEqualNP.Defs
+      - name: Check the generated proof and audit its axioms
+        working-directory: project/lean
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          echo "$CANDIDATE_SHA256  CoRectangleCalibration.lean" | sha256sum -c -
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2 timeout 480 /usr/bin/time -f 'calibration_seconds=%e rss_kib=%M' lake env lean CoRectangleCalibration.lean
+          cp CoRectangleCalibration.lean CoRectangleCalibrationAudit.lean
+          printf '\n#print axioms PEqualNP.Outside.L_meta_10027\n' >> CoRectangleCalibrationAudit.lean
+          timeout 120 lake env lean CoRectangleCalibrationAudit.lean > "$RUNNER_TEMP/axioms.txt"
+          python3 - "$RUNNER_TEMP/axioms.txt" <<'PY'
+          import re
+          import sys
+          report = open(sys.argv[1]).read()
+          result = re.search(r'depends on axioms: \[([^\]]*)\]', report)
+          assert result, report
+          assert set(result[1].split(', ')) <= {'propext', 'Classical.choice', 'Quot.sound'}, report
+          print(report, end='')
+          PY
