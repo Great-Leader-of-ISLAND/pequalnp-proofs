@@ -18,7 +18,13 @@ def graph {n : ℕ} (U V : Shore n) (e : ↥U ≃ ↥V) : Board n :=
 
 @[simp] theorem mem_graph {n : ℕ} {U V : Shore n} (e : ↥U ≃ ↥V) (z : Fin n × Fin n) :
     z ∈ graph U V e ↔ ∃ i : ↥U, (i.val, (e i).val) = z := by
-  simp [graph]
+  unfold graph
+  rw [Finset.mem_map]
+  constructor
+  · rintro ⟨i,_,hi⟩
+    exact ⟨i,hi⟩
+  · rintro ⟨i,hi⟩
+    exact ⟨i,Finset.mem_univ _,hi⟩
 
 theorem graph_grid {n : ℕ} {U V : Shore n} (e : ↥U ≃ ↥V) : graph U V e ⊆ U ×ˢ V := by
   intro z hz
@@ -62,10 +68,10 @@ theorem graph_cols {n : ℕ} {U V : Shore n} (e : ↥U ≃ ↥V) (j : Fin n) (hj
     exact ⟨⟨e.symm ⟨j,hj⟩, by simp⟩,rfl⟩
 
 noncomputable def pieces {n : ℕ} (X : Board n) (U V : Shore n) : Finset (Board n) :=
-  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
-  ((U ×ˢ V).powerset.filter (fun W => W ⊆ X ∧
+  let good : Board n → Prop := fun W => W ⊆ X ∧
     (∀ i ∈ U, (W.filter (fun e => e.1 = i)).card = 1) ∧
-    (∀ j ∈ V, (W.filter (fun e => e.2 = j)).card = 1)))
+    (∀ j ∈ V, (W.filter (fun e => e.2 = j)).card = 1)
+  @Finset.filter _ good (fun W => Classical.propDecidable (good W)) (U ×ˢ V).powerset
 
 theorem mem_pieces {n : ℕ} (X : Board n) (U V : Shore n) (W : Board n) :
     W ∈ pieces X U V ↔ W ⊆ U ×ˢ V ∧ W ⊆ X ∧

@@ -50,7 +50,7 @@ theorem exists_outside {n : ℕ} (A B U V : Finset (Fin n)) (uA : U ⊆ A) (vB :
   have residual : (S \ P).card = (T \ Q).card := by
     rw [Finset.card_sdiff_of_subset pS, Finset.card_sdiff_of_subset qT, total, qCard]
   let first : ↥P ≃ ↥Q := Fintype.equivOfCardEq (by simpa using qCard.symm)
-  let rest : ↥(S \ P) ≃ ↥(T \ Q) := Fintype.equivOfCardEq (by simpa using residual)
+  let rest : ↥(S \ P) ≃ ↥(T \ Q) := Fintype.equivOfCardEq (by rw [Fintype.card_coe, Fintype.card_coe]; exact residual)
   let e := (partitionEquiv S P pS).trans
     ((Equiv.sumCongr first rest).trans (partitionEquiv T Q qT).symm)
   refine ⟨e, ?_⟩

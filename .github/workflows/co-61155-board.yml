@@ -47,4 +47,4 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61155Model PEqualNP.Co61155Outside
+          timeout 540 lake build PEqualNP.Co61155Factor PEqualNP.Co61155Outside
