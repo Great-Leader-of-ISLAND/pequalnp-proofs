@@ -41,9 +41,10 @@ theorem contract {n} (C : Circuit) (ao : PEqualNP.TopForm.IsAO2 n C) (x y : Fin 
       rw [eq]
       exact inputEntry _ (List.mem_cons_self : CoChoice3456.inner ∈ mid n)
     by_cases iy : i = y
-    · have eq : (fun u => assign x y u i) = leaf := by
+    · have yx : y ≠ x := fun h => ix (iy.trans h)
+      have eq : (fun u => assign x y u i) = leaf := by
         funext u
-        simp [assign, ix, iy, leaf]
+        simp [assign, iy, yx, leaf]
       rw [eq]
       exact List.mem_cons_self
     have first : var i ∈ free n :=
