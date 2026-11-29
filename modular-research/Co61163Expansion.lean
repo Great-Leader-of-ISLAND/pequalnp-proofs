@@ -55,7 +55,11 @@ theorem expansion {n : ℕ} (D : Board n) {A B : Shore n} (same : A.card = B.car
   calc
     _ = ∑ S ∈ (univ : Board n).powerset,
         (-1 : ℤ)^S.card * ((extensions D S A B).card : ℤ) := by
-      exact Co61163IE.card_clean_eq_inclusion_exclusion W bad
+      have agree (S : Board n) (d : DecidablePred (fun e => S ⊆ bad e)) :
+          (@Finset.filter _ (fun e => S ⊆ bad e) d W) = extensions D S A B := by
+        ext e
+        simp only [mem_filter,W,mem_univ,true_and,mem_extensions,bad]
+      simpa only [agree] using Co61163IE.card_clean_eq_inclusion_exclusion W bad
     _ = _ := by
       rw [indices,Finset.sum_product]
       exact Co61163Grouping.group_ie A B D (fun S => (extensions D S A B).card)
@@ -85,6 +89,8 @@ theorem pieces_empty_of_support {n : ℕ} {D : Board n} {R C U V : Shore n}
   have eq : pieces D ∅ ∅ = {∅} := by
     ext S
     simp [mem_pieces]
+    rintro rfl
+    exact empty_subset _
   rw [eq,card_singleton]
 
 end Co61163Expansion
