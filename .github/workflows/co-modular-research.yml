@@ -7,7 +7,7 @@ jobs:
   lean:
     if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: 'ad6c362608a4fd7df9b9ce19b1fe07b24bc2e01b'
@@ -24,6 +24,9 @@ jobs:
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
           (cd source && sha256sum -c modular-research/SHA256SUMS)
           cp source/modular-research/*.lean project/lean/PEqualNP/
+          test ! -e project/lean/PEqualNP/Outside/L_meta_61163.lean
+          cp source/modular-research/registered.lean.txt project/lean/PEqualNP/Outside/L_meta_61163.lean
+          cp source/modular-research/statement.txt project/original-statement.txt
       - name: Install the repository's Lean toolchain
         working-directory: project/lean
         run: |
@@ -47,4 +50,13 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61163Tagged PEqualNP.Co61163Recover
+          timeout 540 lake build PEqualNP.Co61163Registered
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_61163.lean original-statement.txt check

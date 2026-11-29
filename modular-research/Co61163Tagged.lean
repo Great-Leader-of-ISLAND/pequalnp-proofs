@@ -76,8 +76,13 @@ private theorem entry_fit {n t : ℕ} (D : Board n) (Y : Board (n+t)) (i j : Fin
        ∀ a ∈ D, i.val ≠ a.1.val ∨ j.val ≠ a.2.val
      else (i,j) ∈ Y := by
   classical
-  by_cases h : i.val < n ∧ j.val < n <;>
-    simp [entries,allowed,Finset.mem_product, head_iff, h, no_forbidden]
+  by_cases h : i.val < n ∧ j.val < n
+  · simpa only [entries,allowed,Finset.mem_union,Finset.mem_inter,Finset.mem_sdiff,
+      Finset.mem_product,head_iff,h,if_pos,true_and,and_true,not_true_eq_false,
+      and_false,or_false] using no_forbidden D i j
+  · simp only [entries,allowed,Finset.mem_union,Finset.mem_inter,Finset.mem_sdiff,
+      Finset.mem_product,head_iff,h,if_neg,false_and,and_false,not_false_eq_true,
+      and_true,false_or]
 
 noncomputable def deskPerms {n t : ℕ} (D : Board n) (Y : Board (n+t)) : Finset (Equiv.Perm (Fin (n+t))) :=
   letI : ∀ P : Prop, Decidable P := Classical.propDecidable
@@ -91,6 +96,9 @@ theorem query_count {n t : ℕ} (D : Board n) (Y : Board (n+t)) :
   have perms : deskPerms D Y = Co61155Exact.permSet (entries (allowed t D) Y (head n t) (head n t)) := by
     ext π
     simp only [deskPerms, Finset.mem_filter, Finset.mem_univ, true_and, Co61155Exact.mem_permSet, entry_fit]
+    constructor <;> intro h i <;> specialize h i <;>
+      by_cases hi : i.val < n ∧ (π i).val < n
+    all_goals first | simpa only [if_pos hi] using h | simpa only [if_neg hi] using h
   rw [perms]
   exact Co61155Exact.perm_count _
 
@@ -98,8 +106,9 @@ private theorem tagged_allowed {n t : ℕ} (D : Board n) (i j : Fin n) :
     (lift n t i,lift n t j) ∈ allowed t D ↔ (i,j) ∈ cleanBoard D := by
   have inL : lift n t i ∈ head n t := (head_iff _).mpr i.isLt
   have inR : lift n t j ∈ head n t := (head_iff _).mpr j.isLt
-  have matchCell : (lift n t i,lift n t j) ∈ D.map (liftPair n t) ↔ (i,j) ∈ D :=
-    Finset.mem_map' (liftPair n t)
+  have matchCell : (lift n t i,lift n t j) ∈ D.map (liftPair n t) ↔ (i,j) ∈ D := by
+    change liftPair n t (i,j) ∈ D.map (liftPair n t) ↔ (i,j) ∈ D
+    exact Finset.mem_map' (liftPair n t)
   simp only [allowed,cleanBoard,Finset.mem_sdiff,Finset.mem_product,inL,inR,Finset.mem_univ,
     matchCell,true_and]
 

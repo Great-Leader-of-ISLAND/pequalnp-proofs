@@ -87,10 +87,10 @@ theorem extensions_card {n : ℕ} {D S : Board n} {A B U V : Shore n}
     intro x hx y hy eq
     have hx' : x.val ∈ U := (mem_filter.mp hx).2
     have hy' : y.val ∈ U := (mem_filter.mp hy).2
-    simp only [f,dif_pos hx',dif_pos hy'] at eq
+    simp only [f,dite_eq_left hx',dite_eq_left hy'] at eq
     have ep : e ⟨x.val,hx'⟩ = e ⟨y.val,hy'⟩ :=
-      Subtype.ext (congrArg Subtype.val (bToA.injective eq))
-    exact Subtype.ext (congrArg Subtype.val (e.injective ep))
+      Subtype.ext (congrArg (fun j : ↥B => j.val) (bToA.injective eq))
+    exact Subtype.ext (congrArg (fun j : ↥U => j.val) (e.injective ep))
   have rowcard : rowsIn.card = U.card := by
     let bij : ↥U ≃ ↥rowsIn :=
       { toFun := fun i => ⟨⟨i.val,uA i.property⟩,mem_filter.mpr ⟨mem_univ _,i.property⟩⟩
@@ -112,14 +112,15 @@ theorem extensions_card {n : ℕ} {D S : Board n} {A B U V : Shore n}
     · intro h x hx
       have hx' : x.val ∈ U := (mem_filter.mp hx).2
       have hxValue : (q x).val = (e ⟨x.val,hx'⟩).val := h ⟨x.val,hx'⟩
-      simp only [Equiv.trans_apply,f,dif_pos hx']
+      simp only [Equiv.trans_apply,f,dite_eq_left hx']
       exact congrArg bToA (Subtype.ext hxValue)
     · intro h i
       let x : ↥A := ⟨i.val,uA i.property⟩
       have hx : x ∈ rowsIn := mem_filter.mpr ⟨mem_univ _,i.property⟩
+      have hxU : x.val ∈ U := i.property
       have eq := h x hx
-      simp only [Equiv.trans_apply,f,dif_pos i.property] at eq
-      exact congrArg Subtype.val (bToA.injective eq)
+      simp only [Equiv.trans_apply,f,dite_eq_left hxU] at eq
+      exact congrArg (fun j : ↥B => j.val) (bToA.injective eq)
   have eqCard : (extensions D (graph U V e) A B).card =
        (univ.filter (fun σ : Equiv.Perm ↥A => ∀ x ∈ rowsIn, σ x = f x)).card := by
     refine card_bij' (fun q _ => q.trans bToA) (fun σ _ => σ.trans bToA.symm) ?_ ?_ ?_ ?_

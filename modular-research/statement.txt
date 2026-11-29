@@ -1,0 +1,19 @@
+letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+∀ (n t M : Nat), 2 ≤ M →
+  let I := Fin n
+  let J := Fin (n+t)
+  let B := Finset (I × I)
+  let count := fun (D : B) (y : Finset (J × J)) => (Finset.univ.filter
+    (fun π : Equiv.Perm J => ∀ i : J,
+      if i.val < n ∧ (π i).val < n then
+        ∀ a ∈ D, i.val ≠ a.1.val ∨ (π i).val ≠ a.2.val
+      else (i,π i) ∈ y)).card % M
+  let subperm := fun (D : B) (U V : Finset I) => ((U ×ˢ V).powerset.filter
+    (fun W => W ⊆ D ∧ (∀ i ∈ U, (W.filter (fun a => a.1 = i)).card = 1) ∧
+      ∀ j ∈ V, (W.filter (fun a => a.2 = j)).card = 1)).card
+  ∀ R C : Finset I, R.card ≤ t+1 → C.card ≤ t+1 →
+    ∀ D E : B, D ⊆ R ×ˢ C → E ⊆ R ×ˢ C →
+      ((∀ y, count D y = count E y) ↔
+        ∀ U ⊆ R, ∀ V ⊆ C, U.card = V.card →
+          let d := M / Nat.gcd M (n-t-U.card).factorial
+          subperm D U V % d = subperm E U V % d)
