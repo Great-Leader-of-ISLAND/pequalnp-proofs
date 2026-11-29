@@ -13,9 +13,9 @@ private theorem edges_of_path (F : Finset (V × V)) {a b : V}
     ∃ e ∈ F, ∃ f ∈ F, e.1 = a ∧ f.2 = b ∧
       (e = f ∨ TransGen (arc F) e.1 f.1) := by
   induction h with
-  | @single a b step =>
+  | @single b step =>
     exact ⟨(a, b), step, (a, b), step, rfl, rfl, Or.inl rfl⟩
-  | @tail a b c earlier step ih =>
+  | @tail b c earlier step ih =>
     obtain ⟨e, he, _, _, ha, _, _⟩ := ih
     exact ⟨e, he, (b, c), step, ha, rfl, Or.inr (ha.symm ▸ earlier)⟩
 

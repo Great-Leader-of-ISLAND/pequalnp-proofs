@@ -8,16 +8,16 @@ abbrev Board (V : Type) := Finset (V × V)
 
 def Valid (E : Board V) (p : Equiv.Perm V) : Prop := ∀ i, (i, p i) ∈ E
 
-noncomputable def matches (E : Board V) : Finset (Equiv.Perm V) :=
+noncomputable def matchings (E : Board V) : Finset (Equiv.Perm V) :=
   letI : ∀ P : Prop, Decidable P := Classical.propDecidable
   Finset.univ.filter (Valid E)
 
 noncomputable def gains (E : Board V) : Board V :=
   letI : ∀ P : Prop, Decidable P := Classical.propDecidable
-  Finset.univ.filter (fun z => z ∉ E ∧ (matches E).card < (matches (insert z E)).card)
+  Finset.univ.filter (fun z => z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card)
 
 @[simp] theorem mem_matches (E : Board V) (p : Equiv.Perm V) :
-    p ∈ matches E ↔ Valid E p := by simp [matches]
+    p ∈ matchings E ↔ Valid E p := by simp [matchings]
 
 theorem valid_insert (E : Board V) (z : V × V) (p : Equiv.Perm V)
     (hp : Valid E p) : Valid (insert z E) p :=
@@ -26,9 +26,9 @@ theorem valid_insert (E : Board V) (z : V × V) (p : Equiv.Perm V)
 theorem mem_gains (E : Board V) (z : V × V) :
     z ∈ gains E ↔ z ∉ E ∧ ∃ p, Valid (insert z E) p ∧ ¬ Valid E p := by
   classical
-  have sub : matches E ⊆ matches (insert z E) := fun _ h =>
+  have sub : matchings E ⊆ matchings (insert z E) := fun _ h =>
     (mem_matches _ _).mpr (valid_insert E z _ ((mem_matches _ _).mp h))
-  have hfilter : z ∈ gains E ↔ z ∉ E ∧ (matches E).card < (matches (insert z E)).card := by
+  have hfilter : z ∈ gains E ↔ z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card := by
     simp [gains]
   rw [hfilter]
   constructor
@@ -68,7 +68,7 @@ theorem valid_norm (s : Equiv.Perm V) (E : Board V) (p : Equiv.Perm V) :
     exact (mem_norm s E (i, p i)).mp (h i)
 
 theorem matches_norm_card (s : Equiv.Perm V) (E : Board V) :
-    (matches E).card = (matches (norm s E)).card := by
+    (matchings E).card = (matchings (norm s E)).card := by
   apply Finset.card_bijective (permCol s) (permCol s).bijective
   intro p
   simpa only [mem_matches] using valid_norm s E p
@@ -77,8 +77,8 @@ theorem gains_norm_card (s : Equiv.Perm V) (E : Board V) :
     (gains E).card = (gains (norm s E)).card := by
   apply Finset.card_bijective (col s) (col s).bijective
   intro z
-  have he : (matches E).card = (matches (norm s E)).card := matches_norm_card s E
-  have hi : (matches (insert z E)).card = (matches (insert (col s z) (norm s E))).card := by
+  have he : (matchings E).card = (matchings (norm s E)).card := matches_norm_card s E
+  have hi : (matchings (insert z E)).card = (matchings (insert (col s z) (norm s E))).card := by
     rw [← norm_insert]
     exact matches_norm_card s _
   simp only [gains, Finset.mem_filter, Finset.mem_univ, true_and, mem_norm]
@@ -96,16 +96,16 @@ def diag : Board V := Finset.univ.map ⟨fun i => (i,i), fun _ _ h => congrArg P
 
 @[simp] theorem card_diag : (diag : Board V).card = Fintype.card V := by simp [diag]
 
-theorem diagonal_of_one (E : Board V) (h : (matches E).card = 1) :
+theorem diagonal_of_one (E : Board V) (h : (matchings E).card = 1) :
     ∃ s : Equiv.Perm V, diag ⊆ norm s E ∧
       ∀ p : Equiv.Perm V, Valid (norm s E) p → p = Equiv.refl V := by
   obtain ⟨s, hs⟩ := Finset.card_eq_one.mp h
-  have base : s ∈ matches E := by rw [hs]; exact Finset.mem_singleton_self s
+  have base : s ∈ matchings E := by rw [hs]; exact Finset.mem_singleton_self s
   have ok : Valid (norm s E) (Equiv.refl V) := by
     intro i
     have hi := (mem_norm s E (i,s i)).mpr ((mem_matches _ _).mp base i)
     simpa [col] using hi
-  have one : (matches (norm s E)).card = 1 := (matches_norm_card s E).symm.trans h
+  have one : (matchings (norm s E)).card = 1 := (matches_norm_card s E).symm.trans h
   obtain ⟨q,hq⟩ := Finset.card_eq_one.mp one
   have eq : Equiv.refl V = q := by
     have pr := (mem_matches _ _).mpr ok
