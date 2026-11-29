@@ -100,7 +100,7 @@ theorem three {α : Type} : ∀ l : List α, l.length ≤ 3 → ∀ d : α, ∃ 
   | [x], _, _ => ⟨x, x, x, by simp⟩
   | [x, y], _, _ => ⟨x, y, y, by simp⟩
   | [x, y, z], _, _ => ⟨x, y, z, by simp⟩
-  | _ :: _ :: _ :: _ :: _, h, _ => by simp at h
+  | _ :: _ :: _ :: _ :: _, h, _ => absurd h (by simp only [List.length_cons]; omega)
 
 def tb (u v : Fin 5) : Bool := Nat.testBit 27760737 (5 * u.val + v.val)
 
