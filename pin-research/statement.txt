@@ -1,0 +1,28 @@
+letI : ∀ p : Prop, Decidable p := Classical.propDecidable
+∀ q k : Nat, 2 ≤ q →
+  let N := Fin q
+  let K := Fin k
+  let shape := fun (c m : Nat) (view : Fin m → Finset (Fin c)) (port : K → Fin c) =>
+    Function.Injective port ∧
+    (∀ p : Fin c, (Finset.univ.filter (fun j : Fin m => p ∈ view j)).card ≤ 2) ∧
+    ∀ u, (Finset.univ.filter (fun j : Fin m => port u ∈ view j)).card ≤ 1
+  let shell := fun (c m : Nat) (view : Fin m → Finset (Fin c)) (port : K → Fin c)
+    (w : Fin c → N → Nat) (a b : N) (g : K → Bool) (d : Nat) =>
+    let wanted := fun u : K => if g u then a else b
+    let assignments := Finset.univ.filter (fun f : Fin c → N =>
+      (∀ j, Set.InjOn f (↑(view j) : Set (Fin c))) ∧
+      (∀ u, f (port u) = a ∨ f (port u) = b) ∧
+      (Finset.univ.filter (fun u : K => f (port u) ≠ wanted u)).card = d)
+    ∑ f ∈ assignments, ∏ p : Fin c, w p (f p)
+  let coef := fun d : Nat => if d % 2 ≤ k % 2 then (k / 2).choose (d / 2) else 0
+  (∀ (c m : Nat) (view : Fin m → Finset (Fin c)) (port : K → Fin c),
+    shape c m view port → ∀ (w : Fin c → N → Nat) (a b : N), a ≠ b →
+    (∀ p, w p a = w p b) → ∀ g d, let F := shell c m view port w a b g
+      F 0 * coef d ≤ F d) ∧
+  ∃ (c m : Nat) (view : Fin m → Finset (Fin c)) (port : K → Fin c),
+    shape c m view port ∧
+    (∀ i, ∃ l : Nat, l + q ≤ c ∧ view i =
+      Finset.univ.filter (fun p : Fin c => l ≤ p.val ∧ p.val < l + q)) ∧
+    ∀ (a b : N), a ≠ b → let F := shell c m view port (fun _ _ => 1) a b
+      0 < F (fun _ => true) 0 ∧
+      ∀ g, 0 < F g 0 → ∀ d, F g d = F g 0 * coef d

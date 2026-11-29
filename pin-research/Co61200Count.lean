@@ -67,7 +67,8 @@ theorem from_map {α : Type*} [DecidableEq α] {S T : Finset α} {n : ℕ}
     exact into hx
   calc
     _ = ∑ x ∈ P, w x.1 := by
-      rw [P, Finset.sum_product, Finset.sum_mul]
+      change (∑ a ∈ S, w a) * n = ∑ x ∈ S ×ˢ (Finset.univ : Finset (Fin n)), w x.1
+      rw [Finset.sum_product, Finset.sum_mul]
       simp [nsmul_eq_mul, Nat.mul_comm]
     _ = ∑ x ∈ P, w (encode x) := (Finset.sum_congr rfl same).symm
     _ = ∑ y ∈ P.image encode, w y := (Finset.sum_image inj).symm

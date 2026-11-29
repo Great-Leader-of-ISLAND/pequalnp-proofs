@@ -53,8 +53,7 @@ theorem graph_flip {c m q : ℕ} (view : Fin m → Finset (Fin c)) (a b : Fin q)
     (f : Fin c → Fin q) (pick : Finset (Fin c) → Bool) :
     graph view a b (flip view a b f pick) = graph view a b f := by
   ext x y
-  change (x ≠ y ∧ Two a b (flip view a b f pick x) ∧ Two a b (flip view a b f pick y) ∧ _) ↔ _
-  rw [flip_two,flip_two]
+  simp only [graph, flip_two]
 
 theorem component_flip {c m q : ℕ} (view : Fin m → Finset (Fin c)) (a b : Fin q)
     (f : Fin c → Fin q) (pick : Finset (Fin c) → Bool) (p : Fin c) :
@@ -126,7 +125,10 @@ private theorem component_degree {c m q : ℕ} (view : Fin m → Finset (Fin c))
   have ticket_eq : ticket y = ticket z := congrArg Subtype.val eq
   have colors : f y.val.val = f z.val.val := other_unique
     (edge y).2.1 (edge y).2.2.1 (edge z).2.2.1 (diff y) (diff z)
-  exact Subtype.ext (Subtype.ext (leg (ticket y) (hy y) (by simpa only [ticket_eq] using hy z) colors))
+  have hz : z.val.val ∈ view (ticket y) := by
+    rw [ticket_eq]
+    exact hy z
+  exact Subtype.ext (Subtype.ext (leg (ticket y) (hy y) (Finset.mem_coe.mpr hz) colors))
 
 private theorem max_two_ends {X : Type*} [Fintype X] (H : SimpleGraph X) [DecidableRel H.Adj]
     (connected : H.Connected) (ends : Finset X)

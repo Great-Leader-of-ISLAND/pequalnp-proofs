@@ -23,11 +23,14 @@ private theorem close_union (key : α → γ) {A B : Finset α}
 private theorem apart_insert {C : Finset (Finset α)} {B : Finset α}
     (old : Separated C) (fresh : ∀ A ∈ C, Disjoint B A) : Separated (insert B C) := by
   intro U hU V hV different
-  rcases Finset.mem_insert.mp hU with rfl | hU
-  · exact fresh V ((Finset.mem_insert.mp hV).resolve_left (Ne.symm different))
-  · rcases Finset.mem_insert.mp hV with rfl | hV
-    · exact (fresh U hU).symm
-    · exact old U hU V hV different
+  by_cases hUB : U = B
+  · subst U
+    exact fresh V ((Finset.mem_insert.mp hV).resolve_left (Ne.symm different))
+  · have hUC : U ∈ C := (Finset.mem_insert.mp hU).resolve_left hUB
+    by_cases hVB : V = B
+    · subst V
+      exact (fresh U hUC).symm
+    · exact old U hUC V ((Finset.mem_insert.mp hV).resolve_left hVB) different
 
 private theorem fresh_insert {C : Finset (Finset α)} {B : Finset α}
     (has : B.Nonempty) (fresh : ∀ A ∈ C, Disjoint B A) : B ∉ C := by
@@ -109,7 +112,7 @@ private theorem bundle (key : α → γ) (P : Finset (Finset α))
           simp only [Finset.card_empty, add_zero]
           omega
 
-theorem from_fibers (key : α → γ)
+theorem from_fibers [DecidableEq γ] (key : α → γ)
     (small : ∀ u, (Finset.univ.filter (fun v => key v = key u)).card ≤ 2) :
     ∃ C : Finset (Finset α), ∃ T : Finset α,
       (∀ U ∈ C, U.card = 2 ∧ Closed key U) ∧ Separated C ∧
@@ -139,7 +142,9 @@ theorem from_fibers (key : α → γ)
     exact Finset.mem_biUnion.mpr ⟨fiber u,Finset.mem_image.mpr ⟨u,Finset.mem_univ _,rfl⟩,all u⟩
   have cardEq : Fintype.card α = ∑ U ∈ P, U.card := by
     rw [← Finset.card_univ, ← cover, Finset.card_biUnion]
-    exact fun _ hu _ hv ne => sep _ hu _ hv ne
+    · rfl
+    · intro U hu V hv ne
+      exact sep U hu V hv ne
   obtain ⟨C,T,good,separated,tailApart,smallTail,tailClosed,_,total⟩ := bundle key P parts sep
   refine ⟨C,T,good,separated,tailApart,tailClosed,?_,?_⟩ <;> omega
 

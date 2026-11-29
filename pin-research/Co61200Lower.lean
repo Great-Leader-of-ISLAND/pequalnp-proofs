@@ -32,8 +32,7 @@ private theorem changed_after (view : Fin m → Finset (Fin c)) (port : Fin k �
   · have yes : chooseComponents view port a b f M (component view a b f (port u)) = true := by
       change decide (∃ v ∈ M, component view a b f (port v) = component view a b f (port u)) = true
       exact decide_eq_true ⟨u,hu,rfl⟩
-    simp only [flip, yes, Bool.true_eq, if_true, col]
-    cases h : g u <;> simp [wanted,h,hne,Ne.symm hne,hu]
+    cases h : g u <;> simp [flip,yes,col,wanted,h,hne,Ne.symm hne,hu]
   · have no : chooseComponents view port a b f M (component view a b f (port u)) = false := by
       change decide (∃ v ∈ M, component view a b f (port v) = component view a b f (port u)) = false
       exact decide_eq_false fun ⟨v,hv,eq⟩ => hu (stable v u eq hv)
@@ -97,7 +96,8 @@ private theorem masks (key : Fin k → Finset (Fin c)) (d : ℕ) (parity : d % 2
     refine ⟨?_,selected_closed (subset i) (fun A hA => (valid A hA).2) tailClosed⟩
     have ct := (Finset.mem_powersetCard.mp (enumerate i).property).2
     change (picked i).card = d / 2 at ct
-    rw [mask,selected_card (subset i) (fun A hA => (valid A hA).1) sep tailApart,ct,tailCard]
+    change ((picked i).biUnion id ∪ U).card = d
+    rw [selected_card (subset i) (fun A hA => (valid A hA).1) sep tailApart,ct,tailCard]
     omega
 
 set_option maxHeartbeats 800000 in

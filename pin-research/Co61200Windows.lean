@@ -1,4 +1,4 @@
-import Mathlib
+import PEqualNP.Defs
 
 namespace Co61200Windows
 
@@ -103,7 +103,8 @@ theorem shape {q k : Nat} (hq : 2 ≤ q) :
       apply Subtype.ext
       apply Fin.ext
       omega
-    simpa [A] using Fintype.card_le_of_injective tag hi
+    change A.card ≤ 2
+    simpa only [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective tag hi
   · intro u
     have incl : Finset.univ.filter (fun j : Fin k => port q k u ∈ view q k j) ⊆ {u} := by
       intro j hj
@@ -213,6 +214,7 @@ theorem all_true {q k : Nat} (hq : 2 ≤ q) (a : Fin q) :
       have he : (port q k j).val % (q + 1) = q * (j.val % 2) := by omega
       rw [he]
       rcases parity j.val with e | e <;> simp [e]
+    change (Equiv.swap z a) (color (port q k j)) = a
     rw [eq]
     exact Equiv.swap_apply_left z a
 
