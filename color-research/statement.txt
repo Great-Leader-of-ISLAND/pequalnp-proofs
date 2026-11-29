@@ -1,0 +1,9 @@
+letI : ∀ Z : Prop, Decidable Z := Classical.propDecidable
+∀ N p T : ℕ, let S := p+1
+  16*S ≤ N → T ≤ p*N → ∀ readName : Fin T → Fin N,
+  let len := N/(8*S)
+  0 < len ∧ T ≤ 16*S^2*len ∧
+    ∃ (red : ℕ → Bool) (A B : Finset (Fin N)), Disjoint A B ∧
+      N^2 ≤ 8*2^(4*S)*A.card*B.card ∧
+      ∀ i : Fin T, (readName i ∈ A → red (i.val/len) = true) ∧
+        (readName i ∈ B → red (i.val/len) = false)
