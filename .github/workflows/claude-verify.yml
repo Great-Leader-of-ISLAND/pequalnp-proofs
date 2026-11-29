@@ -32,6 +32,7 @@ jobs:
           script=project/.github/scripts/outside-guard.mjs
           digest() { sha256sum "$1" | cut -d ' ' -f 1; }
           test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
           test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
           curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
             "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json

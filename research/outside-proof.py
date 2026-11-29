@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble one outside proof and run the official, pinned format guard."""
+"""Assemble an outside proof and enforce format and exact-statement verification."""
 
 import argparse
 import hashlib
@@ -16,6 +16,9 @@ FORK = 'Great-Leader-of-ISLAND/pequalnp-proofs'
 ROW_URL = 'https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap='
 WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
+AUTHORITY = '.github/workflows/authoritative.yml'
+# Reaudit its required calls and the shared workflow before accepting a new upstream revision.
+REVIEWED_AUTHORITY_SHA256 = 'b4f37bf1c3f57ad66a53deb48ac170e349c073fd0199898432df5bd15ba782bf'
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
@@ -84,7 +87,8 @@ def checker_manifest(output, module, kind, digest):
 
 
 def bind_evidence(live, observed):
-    for key in ('gap', 'file', 'kind', 'sha256', 'guard_sha256', 'statement_sha256', 'imports_sha256'):
+    for key in ('gap', 'file', 'kind', 'sha256', 'authority_sha256', 'guard_sha256',
+                'statement_sha256', 'imports_sha256'):
         if key not in live or live[key] != observed.get(key):
             raise SystemExit(f'The verification belongs to different input: {key}.')
     if observed.get('guards') != ['gap', 'imports', 'closure']:
@@ -154,8 +158,15 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
                                            text=True, timeout=15).strip()
     if not re.fullmatch(r'[0-9a-f]{40}', upstream):
         raise SystemExit('Use a full upstream commit ID.')
-    guard = fetch(f'https://raw.githubusercontent.com/{REPO}/{upstream}/.github/scripts/outside-guard.mjs')
-    row = fetch(ROW_URL + unit)
+    authority_sha = sha256(raw_file(REPO, upstream, AUTHORITY))
+    if authority_sha != REVIEWED_AUTHORITY_SHA256:
+        raise SystemExit(f'Upstream authoritative.yml changed at {upstream}. '
+                         'Review its required calls before using the shared verifier.')
+    guard = raw_file(REPO, upstream, '.github/scripts/outside-guard.mjs')
+    try:
+        row = fetch(ROW_URL + unit)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        raise SystemExit(f'Could not read the official desk row for {unit}; preflight stopped.') from None
     content = proof.read_bytes()
     with TemporaryDirectory(prefix='pnp-outside-preflight-') as work:
         directory = Path(work)
@@ -186,7 +197,8 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
     if proof.read_bytes() != content:
         raise SystemExit('Proof changed during the preflight.')
     return {'gap': unit, 'kind': kind, 'base': upstream, 'file': filename,
-            'sha256': sha256(content), 'guard_sha256': sha256(guard),
+            'sha256': sha256(content), 'authority_sha256': authority_sha,
+            'guard_sha256': sha256(guard),
             'statement_sha256': statement_sha, 'imports_sha256': imports_sha,
             **({'prospective_pr': staged} if staged else {})}
 
