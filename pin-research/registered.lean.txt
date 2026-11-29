@@ -197,6 +197,10 @@ namespace PEqualNP.Outside.L_meta_61200_aux.Count
 
 open scoped BigOperators
 
+theorem filter_classical {α : Type*} (s : Finset α) (p : α → Prop) (h : DecidablePred p) :
+    @Finset.filter α p h s = @Finset.filter α p (fun a => Classical.propDecidable (p a)) s :=
+  @Finset.filter_congr_decidable α s p h (fun a => Classical.propDecidable (p a))
+
 def Legal {c m q : ℕ} (view : Fin m → Finset (Fin c)) (f : Fin c → Fin q) : Prop :=
   ∀ j, Set.InjOn f (↑(view j) : Set (Fin c))
 
@@ -1139,27 +1143,42 @@ theorem PEqualNP.Outside.L_meta_61200 :
   intro q k hq
   constructor
   · intro c m view port shape w a b ab balanced g d
-    exact PEqualNP.Outside.L_meta_61200_aux.Lower.lower view port shape.1 shape.2.1 shape.2.2 w ab balanced g d
+    have result := PEqualNP.Outside.L_meta_61200_aux.Lower.lower view port shape.1
+      (by intro p; simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using shape.2.1 p)
+      (by intro u; simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using shape.2.2 u)
+      w ab balanced g d
+    simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
+      PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.weight,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
+      PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using result
   · let view := PEqualNP.Outside.L_meta_61200_aux.Windows.view q k
     let port := PEqualNP.Outside.L_meta_61200_aux.Windows.port q k
-    refine ⟨PEqualNP.Outside.L_meta_61200_aux.Windows.len q k,k,view,port,PEqualNP.Outside.L_meta_61200_aux.Windows.shape hq,
-      PEqualNP.Outside.L_meta_61200_aux.Windows.intervals hq,?_⟩
-    intro a b ab
-    have positive : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b (fun _ => true) 0).card := by
-      obtain ⟨f, legal, color⟩ := PEqualNP.Outside.L_meta_61200_aux.Windows.all_true (k := k) hq a
-      apply Finset.card_pos.mpr
-      refine ⟨f, PEqualNP.Outside.L_meta_61200_aux.Count.mem_assignments.mpr ⟨legal,fun u => Or.inl (color u),?_⟩⟩
-      have empty : PEqualNP.Outside.L_meta_61200_aux.Count.changed port a b (fun _ => true) f = ∅ := by
-        ext u
-        simp [PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,color]
-      simp [empty]
-    constructor
-    · simpa [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-        PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted] using positive
-    · intro g positive d
-      have pos : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b g 0).card := by
+    refine ⟨PEqualNP.Outside.L_meta_61200_aux.Windows.len q k,k,view,port,?_,?_,?_⟩
+    · obtain ⟨inj,cap,capPort⟩ := PEqualNP.Outside.L_meta_61200_aux.Windows.shape (k := k) hq
+      refine ⟨inj,?_,?_⟩
+      · intro p
+        simpa only [view, PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using cap p
+      · intro u
+        simpa only [view, port, PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using capPort u
+    · intro i
+      obtain ⟨l,bound,eq⟩ := PEqualNP.Outside.L_meta_61200_aux.Windows.intervals (k := k) hq i
+      exact ⟨l,bound,by simpa only [view, PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using eq⟩
+    · intro a b ab
+      have positive : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b (fun _ => true) 0).card := by
+        obtain ⟨f, legal, color⟩ := PEqualNP.Outside.L_meta_61200_aux.Windows.all_true (k := k) hq a
+        apply Finset.card_pos.mpr
+        refine ⟨f, PEqualNP.Outside.L_meta_61200_aux.Count.mem_assignments.mpr ⟨legal,fun u => Or.inl (color u),?_⟩⟩
+        have empty : PEqualNP.Outside.L_meta_61200_aux.Count.changed port a b (fun _ => true) f = ∅ := by
+          ext u
+          simp [PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,color]
+        simp [empty]
+      constructor
+      · simpa [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
+          PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using positive
+      · intro g positive d
+        have pos : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b g 0).card := by
+          simpa [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
+            PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using positive
         simpa [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-          PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted] using positive
-      simpa [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-        PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient] using
-        PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d
+          PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
+          PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using
+          PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d
