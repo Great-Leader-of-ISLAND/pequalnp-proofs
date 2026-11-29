@@ -1,7 +1,7 @@
-name: Verify synthetic two-lit LRAT control
+name: Verify the 816117 twelve-gate witness
 on:
   push:
-    branches: [co-two-lit-lrat-control-20261129]
+    branches: [co-oneside-816117-20261129]
 permissions: {}
 jobs:
   lean:
@@ -10,11 +10,11 @@ jobs:
     timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
-      UPSTREAM: '657d8c142564c7abbef09f4462a5b7d5a4b347c4'
-      PROOF_SHA: '3b8cb5b671532cb6342d29fe7b9886555b22e0ed4553f9fb2497456a3ddfbabd'
-      STATEMENT_SHA: '3063f91897f20c5df56dd403cbf254832de7fa93aa5a64a309845e12a6c168f9'
+      UPSTREAM: 'cb81264c8d6d79211ab8f6ca8a19091f1fcbf1ad'
+      PROOF_SHA: '1caa58a157d3a1e5ee2e690bfc66d5cfc070856860dec5c485ed7a5d4902918e'
+      STATEMENT_SHA: 'f0bb2210a630e72d433b9be4d7f06e860780f92043cd0f8eecf73774e68b2079'
     steps:
-      - name: Fetch exact control and upstream revision
+      - name: Fetch exact witness and upstream revision
         run: |
           set -euo pipefail
           git init -q source
@@ -24,9 +24,9 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          echo "$PROOF_SHA  source/research/CoTwoLitLRAT.lean" | sha256sum -c -
+          echo "$PROOF_SHA  source/research/CoOneSide816117.lean" | sha256sum -c -
           echo "$STATEMENT_SHA  source/research/statement.txt" | sha256sum -c -
-          cp source/research/CoTwoLitLRAT.lean project/lean/PEqualNP/Outside/
+          cp source/research/CoOneSide816117.lean project/lean/PEqualNP/Outside/
           cp source/research/statement.txt project/control-statement.txt
       - name: Install the pinned Lean toolchain
         working-directory: project/lean
@@ -52,4 +52,4 @@ jobs:
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
           timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
-          node tools/check-lean.mjs lean/PEqualNP/Outside/CoTwoLitLRAT.lean control-statement.txt check
+          node tools/check-lean.mjs lean/PEqualNP/Outside/CoOneSide816117.lean control-statement.txt check
