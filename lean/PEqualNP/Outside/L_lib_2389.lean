@@ -626,16 +626,16 @@ end PEqualNP.Outside.L_lib_2389_aux
 
 open PEqualNP.Outside.L_lib_2389_aux in
 theorem PEqualNP.Outside.L_lib_2389 :
-letI : ∀ P : Prop, Decidable P := Classical.propDecidable
-∀ n t : ℕ, t ≤ n.choose 2 →
-  let V := Fin n
-  let count := fun E : Finset (V × V) =>
-    ((Finset.univ : Finset (Equiv.Perm V)).filter (fun σ => ∀ i, (i, σ i) ∈ E)).card
-  let gains := fun E : Finset (V × V) =>
-    ((Finset.univ : Finset (V × V)).filter (fun e => e ∉ E ∧ count E < count (insert e E))).card
-  let cap := (min n (t+1)).choose 2
-  (∀ E : Finset (V × V), E.card = n+t → count E = 1 → gains E ≤ cap) ∧
-    ∃ E : Finset (V × V), E.card = n+t ∧ count E = 1 ∧ gains E = cap := by
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  ∀ n t : ℕ, t ≤ n.choose 2 →
+    let V := Fin n
+    let count := fun E : Finset (V × V) =>
+      ((Finset.univ : Finset (Equiv.Perm V)).filter (fun σ => ∀ i, (i, σ i) ∈ E)).card
+    let gains := fun E : Finset (V × V) =>
+      ((Finset.univ : Finset (V × V)).filter (fun e => e ∉ E ∧ count E < count (insert e E))).card
+    let cap := (min n (t+1)).choose 2
+    (∀ E : Finset (V × V), E.card = n+t → count E = 1 → gains E ≤ cap) ∧
+      ∃ E : Finset (V × V), E.card = n+t ∧ count E = 1 ∧ gains E = cap := by
   dsimp only
   intro n t allowed
   change (∀ E : Finset (Fin n × Fin n), E.card = n+t → Co2389Exact.deskCount E = 1 →
