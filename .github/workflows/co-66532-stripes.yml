@@ -1,0 +1,67 @@
+name: Guard and check 66532
+on:
+  push:
+    branches: [co-66532-stripe-check-20261129]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: '2'
+      UPSTREAM: '65f6ab7e05ad5f65ff638e9442107ecf21157858'
+      PROOF_SHA: '4933cf377eebec7f20172f13e976a37e1cf67170312cf2613fa91cf7c55ec079'
+      STATEMENT_SHA: 'c53f4d9d9994c255895eed4cc0e02dc4f7b717ffbdfc51a1e3778a0a8f91a314'
+    steps:
+      - name: Fetch and validate pinned sources
+        run: |
+          set -euo pipefail
+          for checkout in source project; do git init -q "$checkout"; done
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
+          echo "$PROOF_SHA  source/research/66532/L_meta_66532.lean" | sha256sum -c -
+          echo "$STATEMENT_SHA  source/research/66532/statement.txt" | sha256sum -c -
+          mv source/research/66532/statement.txt project/control-statement.txt
+          mv source/research/66532/L_meta_66532.lean project/lean/PEqualNP/Outside/
+      - name: Run the unmodified format guard
+        working-directory: project
+        run: |
+          set -euo pipefail
+          proof=lean/PEqualNP/Outside/L_meta_66532.lean
+          curl -fsS --proto '=https' --max-time 20 --max-filesize 1000000 'https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=L-meta-66532' -o row.json
+          guard() {
+            out=$(node .github/scripts/outside-guard.mjs "$@") || { echo "$out"; return 1; }
+            echo "$out"
+            test "$(echo "$out" | tail -n 1)" = "GUARD OK: $1"
+          }
+          guard gap row.json L-meta-66532 "$proof" . check
+          guard imports "$proof" imports.json "$proof" check
+      - name: Install the pinned Lean toolchain
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore the Mathlib cache
+        working-directory: project/lean
+        timeout-minutes: 12
+        run: |
+          lean --version
+          lake exe cache get
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_66532.lean control-statement.txt check
