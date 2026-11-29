@@ -8,7 +8,7 @@ theorem build_on_mono {n : Nat} {α : Type} (C : Circuit) (ao : Monotone2 C)
     (assignment : α → Rows n) (bank : List (Wire α))
     (rawIn : ∀ i : Fin n,(fun r => assignment r i)∈bank)
     (conIn : ∀ b,con b∈bank)
-    (out : Wire α) (matches : ∀ r,circuitFun n C (assignment r)=out r) (nc : ¬Constant out) :
+    (out : Wire α) (matchesOutput : ∀ r,circuitFun n C (assignment r)=out r) (nc : ¬Constant out) :
     ∃ k ys,Build bank k ys ∧ out∈ys ∧ k≤C.size := by
   let vars : List (Wire α) := List.ofFn (fun i : Fin n => fun r : α => assignment r i)
   let ws := circuitWires C.gates vars
@@ -24,7 +24,7 @@ theorem build_on_mono {n : Nat} {α : Type} (C : Circuit) (ao : Monotone2 C)
     rw [←read]
     change (circuitWires C.gates vars |>.map (fun w => w r)).getD C.output false=out r
     rw [measure]
-    exact matches r
+    exact matchesOutput r
   have hit : out∈ws ∨ Constant out := by
     rw [←value]
     simp only [List.getD_eq_getElem?_getD]
@@ -48,10 +48,10 @@ theorem build_on {n : Nat} {α : Type} (C : Circuit) (ao : PEqualNP.TopForm.IsAO
     (assignment : α → Rows n) (bank : List (Wire α))
     (rawIn : ∀ i : Fin n,(fun r => assignment r i)∈bank)
     (conIn : ∀ b,con b∈bank)
-    (out : Wire α) (matches : ∀ r,circuitFun n C (assignment r)=out r) (nc : ¬Constant out) :
+    (out : Wire α) (matchesOutput : ∀ r,circuitFun n C (assignment r)=out r) (nc : ¬Constant out) :
     ∃ k ys,Build bank k ys ∧ out∈ys ∧ k≤C.size := by
   have mono : Monotone2 C := fun g hg =>
     ⟨by simpa only [Set.mem_insert_iff,Set.mem_singleton_iff] using ao.1 g hg,(ao.2.2 g hg).le⟩
-  exact build_on_mono C mono assignment bank rawIn conIn out matches nc
+  exact build_on_mono C mono assignment bank rawIn conIn out matchesOutput nc
 
 end Co3566Lift
