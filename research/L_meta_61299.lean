@@ -217,18 +217,22 @@ theorem target_needs (A : Finset Atom) (hside : ∀ z ∈ A, z ∈ CoSideFiveHel
   let row := A.filter IsRow
   let col := A.filter (fun z => ¬ IsRow z)
   have hrow : 4 ≤ row.card := by
-    apply axis_card A row (fun r j => (r, j)) _ _ hTarget
-    · intro z hz r j
+    have row_axis (z : Atom) (hz : z ∈ row) (r j : V) :
+        (r, j) ∈ z ↔ (r, 0) ∈ z := by
       rcases (Finset.mem_filter.mp hz).2 with ⟨s, rfl⟩
       rfl
-    · intro z hz hnot r s j
+    have row_other (z : Atom) (hz : z ∈ A) (hnot : z ∉ row) (r s j : V) :
+        (r, j) ∈ z ↔ (s, j) ∈ z := by
       have hn : ¬ IsRow z := fun h => hnot (Finset.mem_filter.mpr ⟨hz, h⟩)
       have hbase : IsRow z ∨ IsCol z := hside z hz
       have hc := hbase.resolve_left hn
       rcases hc with ⟨s, rfl⟩
       rfl
-    · intro c hc
-      exact targetRows c (fun r s h j hmem => hc r s h j hmem)
+    have row_impossible (c : V → Fin 3 → Bool)
+        (hc : ∀ r s, codeLe (c r) (c s) → ∀ j : V,
+          (r, j) ∈ target → (s, j) ∈ target) : False :=
+      targetRows c (fun r s h j hmem => hc r s h j hmem)
+    exact axis_card A row (fun r j => (r, j)) row_axis row_other hTarget row_impossible
   have hcol : 4 ≤ col.card := by
     have col_axis (z : Atom) (hz : z ∈ col) (r j : V) :
         (j, r) ∈ z ↔ (0, r) ∈ z := by
