@@ -230,21 +230,25 @@ theorem target_needs (A : Finset Atom) (hside : ∀ z ∈ A, z ∈ CoSideFiveHel
     · intro c hc
       exact targetRows c (fun r s h j hmem => hc r s h j hmem)
   have hcol : 4 ≤ col.card := by
-    apply axis_card A col (fun r j => (j, r)) _ _ hTarget
-    · intro z hz r j
+    have col_axis (z : Atom) (hz : z ∈ col) (r j : V) :
+        (j, r) ∈ z ↔ (0, r) ∈ z := by
       obtain ⟨ha, hn⟩ := Finset.mem_filter.mp hz
       have hbase : IsRow z ∨ IsCol z := hside z ha
       have hc := hbase.resolve_left hn
       rcases hc with ⟨s, rfl⟩
       rfl
-    · intro z hz hnot r s j
+    have col_other (z : Atom) (hz : z ∈ A) (hnot : z ∉ col) (r s j : V) :
+        (j, r) ∈ z ↔ (j, s) ∈ z := by
       have hr : IsRow z := by
         by_contra hn
         exact hnot (Finset.mem_filter.mpr ⟨hz, hn⟩)
       rcases hr with ⟨s, rfl⟩
       rfl
-    · intro c hc
-      exact targetCols c (fun r s h j hmem => hc r s h j hmem)
+    have col_impossible (c : V → Fin 3 → Bool)
+        (hc : ∀ r s, codeLe (c r) (c s) → ∀ j : V,
+          (j, r) ∈ target → (j, s) ∈ target) : False :=
+      targetCols c (fun r s h j hmem => hc r s h j hmem)
+    exact axis_card A col (fun r j => (j, r)) col_axis col_other hTarget col_impossible
   have hd : Disjoint row col := by
     apply Finset.disjoint_left.mpr
     intro z hr hc
