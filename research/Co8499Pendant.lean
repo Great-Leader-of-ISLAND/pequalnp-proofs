@@ -6,6 +6,7 @@ namespace Co8499Pendant
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 open PEqualNP.MetaComplexity.NestedCover
 open CoAO3143Restriction CoChoice3456 Co3566LeafCover
+open CoCompile3456 (Rows)
 
 private theorem edge_value {n : Nat} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (b : Rows n) : graphFun G ∅ b = true ↔ ∃ i j, G.Adj i j ∧ b i = true ∧ b j = true := by
