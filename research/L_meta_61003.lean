@@ -886,7 +886,7 @@ private theorem shared_value_on_row_zero (M : Model) (valid : Valid 10 7 target 
   obtain ⟨v, hv, bitChanged, walk⟩ := change_path M valid form (row_mem 0 c) (row_mem 3 c) w
     (source_live_or_raw M valid form used) changed
   have route : path M (v, (Promise.repRow 5 0 c).testBit v)
-      (w, observed M w (Promise.repRow 5 0 c)) := walk.mono (fun _ _ h => h.1)
+      (w, observed M w (Promise.repRow 5 0 c)) := forget_change M walk
   have same := same_sign_before M valid form route noFlip
   exact same.symm.trans (used_row_bit omitted hv bitChanged)
 
@@ -914,10 +914,11 @@ private theorem repeat_of_binate (M : Model) (valid : Valid 10 7 target (· ∈ 
     change (↑(uses M) : Multiset ℕ).Nodup
     exact Multiset.toFinset_card_eq_card_iff_nodup.mp eq
   have atMostOne := List.nodup_iff_count_le_one.mp clean
-  have rightUnique : Relator.RightUnique (step M) :=
-    fun a b => unique_step M (atMostOne _) a b
+  have rightUnique : Relator.RightUnique (step M) := by
+    intro a b c left right
+    exact unique_step M (atMostOne a.1) left right
   have same := unique_sign M valid form rightUnique mixed.1 mixed.2 rfl
-  exact Bool.true_ne_false (congrArg Prod.snd same)
+  exact Bool.noConfusion (congrArg Prod.snd same)
 
 theorem exclude_model (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
     (form : NF 10 7 M) : False := by
