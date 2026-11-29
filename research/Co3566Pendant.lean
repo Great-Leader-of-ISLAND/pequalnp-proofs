@@ -33,13 +33,26 @@ theorem contract {n} (C : Circuit) (ao : PEqualNP.TopForm.IsAO2 n C) (x y : Fin 
     apply kn
     exact ⟨b,by funext v; simpa [pendant,path,con] using congrFun h ((v,false),false)⟩
   have mc (b : Bool) : con b∈mid n := midEntry (con b) (freeConst n b)
-  have raw (i : Fin n) : (fun u => assign x y u i)∈inputs n := by
-    by_cases ix : i=x
-    · simpa only [assign,if_pos ix,cut,CoChoice3456.inner] using (inputEntry CoChoice3456.inner (List.mem_cons_self : CoChoice3456.inner∈mid n))
-    by_cases iy : i=y
-    · simpa only [assign,if_neg ix,if_pos iy,leaf] using (List.mem_cons_self : leaf∈inputs n)
-    have first : var i ∈ free n := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_ofFn.mpr ⟨i,rfl⟩))
-    simpa only [assign,if_neg ix,if_neg iy,cut,var] using inputEntry _ (midEntry _ first)
+  have raw (i : Fin n) : (fun u => assign x y u i) ∈ inputs n := by
+    by_cases ix : i = x
+    · have eq : (fun u => assign x y u i) = cut Prod.fst CoChoice3456.inner := by
+        funext u
+        simp [assign, ix, cut, CoChoice3456.inner]
+      rw [eq]
+      exact inputEntry _ (List.mem_cons_self : CoChoice3456.inner ∈ mid n)
+    by_cases iy : i = y
+    · have eq : (fun u => assign x y u i) = leaf := by
+        funext u
+        simp [assign, ix, iy, leaf]
+      rw [eq]
+      exact List.mem_cons_self
+    have first : var i ∈ free n :=
+      List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_ofFn.mpr ⟨i,rfl⟩))
+    have eq : (fun u => assign x y u i) = cut Prod.fst (cut Prod.fst (var i)) := by
+      funext u
+      simp [assign, ix, iy, cut, var]
+    rw [eq]
+    exact inputEntry _ (midEntry _ first)
   obtain ⟨k,ys,build,hit,size⟩ := Co3566Lift.build_on C ao (assign x y) (inputs n) raw
     (fun b => inputEntry (con b) (mc b)) _ spec fnc
   have source w (hw : w∈inputs n) : w=leaf ∨ stable setLeaf w := by
