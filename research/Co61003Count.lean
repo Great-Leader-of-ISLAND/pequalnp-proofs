@@ -43,6 +43,7 @@ theorem distinct_budget (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
     unfold internalReads
     apply Finset.card_image_of_injective
     intro a b h
+    change 10 + a = 10 + b at h
     omega
   have nodup : (live M).Nodup := by
     unfold live

@@ -23,7 +23,7 @@ jobs:
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
           (cd source && sha256sum -c research/SHA256SUMS-cone)
-          cp source/research/Co61003{Cone,Count,Table,Sign}.lean project/lean/PEqualNP/
+          cp source/research/Co61003{Cone,Count,Table,Sign,Raw}.lean project/lean/PEqualNP/
       - name: Install the repository's Lean toolchain
         working-directory: project/lean
         run: |
@@ -47,4 +47,4 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540  lake build PEqualNP.Co61003Cone PEqualNP.Co61003Count PEqualNP.Co61003Table PEqualNP.Co61003Sign
+          timeout 540  lake build PEqualNP.Co61003Cone PEqualNP.Co61003Count PEqualNP.Co61003Table PEqualNP.Co61003Sign PEqualNP.Co61003Raw

@@ -40,7 +40,7 @@ theorem change_path (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
           observed M w r = gfun (M.op j) (M.sv 10 j (M.s1 j) r) (M.sv 10 j (M.s2 j) r) := by
         simp only [observed, if_neg (by omega : ¬w < 10)]
         exact valid.w_eq j bound r hr
-      have from (x : ℕ) (hx : x ∈ inputs M j)
+      have fromInput (x : ℕ) (hx : x ∈ inputs M j)
           (different : M.sv 10 j x a ≠ M.sv 10 j x b)
           (value_eq : observed M w a = sign (M.op j) (M.sv 10 j x a)) :
           ∃ v ∈ raws M, a.testBit v ≠ b.testBit v ∧
@@ -57,12 +57,43 @@ theorem change_path (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
         exact ⟨v, raw, flipped, route.tail ⟨j, active, hx, equal, value_eq⟩⟩
       rw [output a ha, output b hb] at diff
       rcases input_change (M.op j) (valid.op_lt j bound) opSound _ _ _ _ diff with first | second
-      · apply from (M.s1 j) (by by_cases h : M.op j = 3 <;> simp [inputs, h]) first.1
+      · apply fromInput (M.s1 j) (by by_cases h : M.op j = 3 <;> simp [inputs, h]) first.1
         rw [output a ha]
         exact first.2
-      · apply from (M.s2 j) (by simp [inputs, second.1]) second.2.1
+      · apply fromInput (M.s2 j) (by simp [inputs, second.1]) second.2.1
         rw [output a ha]
         exact second.2.2
 
+theorem step_increases (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
+    (form : NF 10 7 M) {a b : ℕ × Bool} (next : step M a b) : a.1 < b.1 := by
+  obtain ⟨j, liveGate, input, dst, _⟩ := next
+  exact dst.symm ▸ (reads_previous M valid form liveGate input).1
+
+theorem path_increases (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
+    (form : NF 10 7 M) {a b : ℕ × Bool} (walk : path M a b) :
+    a = b ∨ a.1 < b.1 := by
+  induction walk with
+  | refl => exact Or.inl rfl
+  | tail prior next ih =>
+    have bigger := step_increases M valid form next
+    apply Or.inr
+    rcases ih with eq | lower
+    · rw [eq]
+      exact bigger
+    · exact lower.trans bigger
+
+theorem unique_sign (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
+    (form : NF 10 7 M) (unique : Relator.RightUnique (step M))
+    {a b c : ℕ × Bool} (left : path M a b) (right : path M a c) (same : b.1 = c.1) :
+    b = c := by
+  rcases Relation.ReflTransGen.total_of_right_unique unique left right with route | route
+  · rcases path_increases M valid form route with eq | less
+    · exact eq
+    · omega
+  · rcases path_increases M valid form route with eq | less
+    · exact eq.symm
+    · omega
+
 #print axioms change_path
+#print axioms unique_sign
 end Co61003Cone
