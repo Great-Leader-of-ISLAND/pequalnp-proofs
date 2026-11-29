@@ -16,7 +16,7 @@ jobs:
           git -C self fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
           git -C self checkout -q --detach FETCH_HEAD
           git init -q project
-          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git b9c494eec7ecaa78ca50679bc4cd468028e4a10e
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git 6401c6d188669a7998dbd41eaacc6dbe9df4b1d3
           git -C project checkout -q --detach FETCH_HEAD
           sha256sum self/research/*.lean
           cp self/research/L_meta_*.lean project/lean/PEqualNP/Outside/
@@ -47,7 +47,7 @@ jobs:
           for f in ../../self/research/L_meta_*.lean; do
             m="PEqualNP.Outside.$(basename "$f" .lean)"
             echo "== $m"
-            sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env HOME="$HOME" PATH="$PATH" timeout --kill-after=8s 1200 /usr/bin/time -f "$m module_seconds=%e rss_kib=%M" lake build "$m"
+            sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env HOME="$HOME" PATH="$PATH" timeout --kill-after=8s 1200 /usr/bin/time -f "$m module_seconds=%e rss_kib=%M" lake build "$m"
           done
       - name: List the axioms of each theorem
         working-directory: project/lean
