@@ -327,6 +327,7 @@ namespace Co2975Exact
 
 open Finset Co2975Blocks Co2975Pairs Co2975Colors
 
+set_option maxHeartbeats 800000 in
 theorem certify (N p T : ℕ) (hN : 16*(p+1) ≤ N) (hT : T ≤ p*N)
     (readName : Fin T → Fin N) :
     let S := p+1
@@ -360,6 +361,12 @@ theorem certify (N p T : ℕ) (hN : 16*(p+1) ≤ N) (hT : T ≤ p*N)
       _ ≤ N := lengthBound
   have pairSize := pair_bound N L E (near w len) half nearSmall
     (fun x _ y _ tooClose => near_of_intersect w len x y tooClose)
+  have samePairs (test : DecidablePred (fun q : Fin N × Fin N => Disjoint (E q.1) (E q.2))) :
+      @Finset.filter _ (fun q : Fin N × Fin N => Disjoint (E q.1) (E q.2)) test (L ×ˢ L) =
+        Co2975Colors.pairs L E := by
+    ext q
+    simp only [Co2975Colors.pairs,Finset.mem_filter]
+  rw [samePairs] at pairSize
   have allBlocks : ∀ x ∈ L, E x ⊆ F := fun x _ => blocks_in w len x
   have eachExists : ∀ x ∈ L, (E x).Nonempty :=
     fun x _ => blocks_nonempty (extend_onto readName) len x
@@ -379,11 +386,11 @@ theorem certify (N p T : ℕ) (hN : 16*(p+1) ≤ N) (hT : T ≤ p*N)
       exact source
     constructor
     · intro h
-      have subset : E (readName i) ⊆ C := (Finset.mem_filter.mp h).2
-      exact decide_eq_true (subset inBlock)
+      simp only [A,Co2975Colors.red,Finset.mem_filter] at h
+      exact decide_eq_true (h.2 inBlock)
     · intro h
-      have absent : Disjoint (E (readName i)) C := (Finset.mem_filter.mp h).2
-      exact decide_eq_false (fun existsIn => Finset.disjoint_left.mp absent inBlock existsIn)
+      simp only [B,Co2975Colors.blue,Finset.mem_filter] at h
+      exact decide_eq_false (fun existsIn => Finset.disjoint_left.mp h.2 inBlock existsIn)
 
 end Co2975Exact
 
