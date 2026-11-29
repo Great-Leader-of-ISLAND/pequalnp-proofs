@@ -352,7 +352,7 @@ theorem checked_table (perms : Fin 24 → Equiv.Perm I) (table : StateTable) (mo
       (words table d j.1).all (fun a =>
         decide (encode (moved perms j a) ∈ words table (d+1) i ∧
           cnt (moved perms j a) q = j.2.1))) = true at validity
-    obtain ⟨smaller, members⟩ := Bool.and_eq_true.mp validity
+    obtain ⟨smaller, members⟩ := Bool.and_eq_true_iff.mp validity
     have child := ih (by omega) j.1 (of_decide_eq_true smaller)
     have renamed := child.map (rename r c) pair (rename_injective r c) pair.surjective
       (fun a t => cnt_rename r c a t.1 t.2)
