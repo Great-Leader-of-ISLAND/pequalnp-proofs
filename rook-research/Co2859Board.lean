@@ -24,7 +24,7 @@ theorem rook_of_word (d : Word) (good : RookWord d) :
   rcases overlap with row | col
   · apply Prod.ext row
     apply Fin.ext
-    exact congrArg Fin.val (hA.symm.trans ((congrArg d row).trans hB))
+    exact congrArg (fun x : Fin 5 => x.val) (hA.symm.trans ((congrArg d row).trans hB))
   · refine Prod.ext ?_ col
     apply good a.1 b.1 ((hA.trans (congrArg (fun j : I => j.castSucc) col)).trans hB.symm)
     intro eq
@@ -84,9 +84,7 @@ noncomputable def officialSet (D : Finset Move) (z : Move) : Finset (Equiv.Perm 
 private theorem official_iff (d : Word) (z : Move) (p : Equiv.Perm I) :
     p ∈ officialSet (board d) z ↔ Accepts d z p := by
   classical
-  unfold officialSet
-  rw [Finset.mem_filter]
-  simp only [Finset.mem_univ, true_and, Accepts]
+  simp only [officialSet, Finset.mem_filter, Finset.mem_univ, true_and, Accepts]
   constructor
   · rintro ⟨pos,safe⟩
     refine ⟨pos,?_⟩
