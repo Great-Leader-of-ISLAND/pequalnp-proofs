@@ -1170,18 +1170,1207 @@ theorem roots_ok :
     (rootsN (10 + 1) (inputs.map BitVec.toNat)).all (fun ws => !nisGoal ws) = true := by
   decide +kernel
 
+def unitChildren : List (List ℕ) := allKids 10 (inputs.map BitVec.toNat)
+
+private theorem all_take_drop (xs : List (List ℕ)) (n : ℕ)
+    (ht : (xs.take n).all (dead 10) = true)
+    (hd : (xs.drop n).all (dead 10) = true) : xs.all (dead 10) = true := by
+  have h : (xs.take n ++ xs.drop n).all (dead 10) = true := by
+    simp only [List.all_append, ht, hd, Bool.true_and]
+  simpa only [List.take_append_drop] using h
+
 set_option maxRecDepth 32000 in
 set_option maxHeartbeats 0 in
-theorem kids_ok : (allKids 10 (inputs.map BitVec.toNat)).all (dead 10) = true := by
+private theorem unitTail107 :
+    (unitChildren.drop 107).all (dead 10) = true := by
   decide +kernel
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild106 :
+    ((unitChildren.drop 106).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail106 : (unitChildren.drop 106).all (dead 10) = true := by
+  have h : ((unitChildren.drop 106).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail107
+  exact all_take_drop (unitChildren.drop 106) 1 unitChild106 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild105 :
+    ((unitChildren.drop 105).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail105 : (unitChildren.drop 105).all (dead 10) = true := by
+  have h : ((unitChildren.drop 105).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail106
+  exact all_take_drop (unitChildren.drop 105) 1 unitChild105 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild104 :
+    ((unitChildren.drop 104).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail104 : (unitChildren.drop 104).all (dead 10) = true := by
+  have h : ((unitChildren.drop 104).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail105
+  exact all_take_drop (unitChildren.drop 104) 1 unitChild104 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild103 :
+    ((unitChildren.drop 103).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail103 : (unitChildren.drop 103).all (dead 10) = true := by
+  have h : ((unitChildren.drop 103).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail104
+  exact all_take_drop (unitChildren.drop 103) 1 unitChild103 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild102 :
+    ((unitChildren.drop 102).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail102 : (unitChildren.drop 102).all (dead 10) = true := by
+  have h : ((unitChildren.drop 102).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail103
+  exact all_take_drop (unitChildren.drop 102) 1 unitChild102 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild101 :
+    ((unitChildren.drop 101).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail101 : (unitChildren.drop 101).all (dead 10) = true := by
+  have h : ((unitChildren.drop 101).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail102
+  exact all_take_drop (unitChildren.drop 101) 1 unitChild101 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild100 :
+    ((unitChildren.drop 100).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail100 : (unitChildren.drop 100).all (dead 10) = true := by
+  have h : ((unitChildren.drop 100).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail101
+  exact all_take_drop (unitChildren.drop 100) 1 unitChild100 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild99 :
+    ((unitChildren.drop 99).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail99 : (unitChildren.drop 99).all (dead 10) = true := by
+  have h : ((unitChildren.drop 99).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail100
+  exact all_take_drop (unitChildren.drop 99) 1 unitChild99 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild98 :
+    ((unitChildren.drop 98).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail98 : (unitChildren.drop 98).all (dead 10) = true := by
+  have h : ((unitChildren.drop 98).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail99
+  exact all_take_drop (unitChildren.drop 98) 1 unitChild98 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild97 :
+    ((unitChildren.drop 97).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail97 : (unitChildren.drop 97).all (dead 10) = true := by
+  have h : ((unitChildren.drop 97).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail98
+  exact all_take_drop (unitChildren.drop 97) 1 unitChild97 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild96 :
+    ((unitChildren.drop 96).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail96 : (unitChildren.drop 96).all (dead 10) = true := by
+  have h : ((unitChildren.drop 96).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail97
+  exact all_take_drop (unitChildren.drop 96) 1 unitChild96 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild95 :
+    ((unitChildren.drop 95).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail95 : (unitChildren.drop 95).all (dead 10) = true := by
+  have h : ((unitChildren.drop 95).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail96
+  exact all_take_drop (unitChildren.drop 95) 1 unitChild95 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild94 :
+    ((unitChildren.drop 94).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail94 : (unitChildren.drop 94).all (dead 10) = true := by
+  have h : ((unitChildren.drop 94).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail95
+  exact all_take_drop (unitChildren.drop 94) 1 unitChild94 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild93 :
+    ((unitChildren.drop 93).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail93 : (unitChildren.drop 93).all (dead 10) = true := by
+  have h : ((unitChildren.drop 93).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail94
+  exact all_take_drop (unitChildren.drop 93) 1 unitChild93 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild92 :
+    ((unitChildren.drop 92).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail92 : (unitChildren.drop 92).all (dead 10) = true := by
+  have h : ((unitChildren.drop 92).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail93
+  exact all_take_drop (unitChildren.drop 92) 1 unitChild92 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild91 :
+    ((unitChildren.drop 91).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail91 : (unitChildren.drop 91).all (dead 10) = true := by
+  have h : ((unitChildren.drop 91).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail92
+  exact all_take_drop (unitChildren.drop 91) 1 unitChild91 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild90 :
+    ((unitChildren.drop 90).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail90 : (unitChildren.drop 90).all (dead 10) = true := by
+  have h : ((unitChildren.drop 90).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail91
+  exact all_take_drop (unitChildren.drop 90) 1 unitChild90 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild89 :
+    ((unitChildren.drop 89).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail89 : (unitChildren.drop 89).all (dead 10) = true := by
+  have h : ((unitChildren.drop 89).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail90
+  exact all_take_drop (unitChildren.drop 89) 1 unitChild89 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild88 :
+    ((unitChildren.drop 88).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail88 : (unitChildren.drop 88).all (dead 10) = true := by
+  have h : ((unitChildren.drop 88).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail89
+  exact all_take_drop (unitChildren.drop 88) 1 unitChild88 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild87 :
+    ((unitChildren.drop 87).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail87 : (unitChildren.drop 87).all (dead 10) = true := by
+  have h : ((unitChildren.drop 87).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail88
+  exact all_take_drop (unitChildren.drop 87) 1 unitChild87 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild86 :
+    ((unitChildren.drop 86).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail86 : (unitChildren.drop 86).all (dead 10) = true := by
+  have h : ((unitChildren.drop 86).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail87
+  exact all_take_drop (unitChildren.drop 86) 1 unitChild86 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild85 :
+    ((unitChildren.drop 85).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail85 : (unitChildren.drop 85).all (dead 10) = true := by
+  have h : ((unitChildren.drop 85).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail86
+  exact all_take_drop (unitChildren.drop 85) 1 unitChild85 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild84 :
+    ((unitChildren.drop 84).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail84 : (unitChildren.drop 84).all (dead 10) = true := by
+  have h : ((unitChildren.drop 84).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail85
+  exact all_take_drop (unitChildren.drop 84) 1 unitChild84 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild83 :
+    ((unitChildren.drop 83).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail83 : (unitChildren.drop 83).all (dead 10) = true := by
+  have h : ((unitChildren.drop 83).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail84
+  exact all_take_drop (unitChildren.drop 83) 1 unitChild83 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild82 :
+    ((unitChildren.drop 82).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail82 : (unitChildren.drop 82).all (dead 10) = true := by
+  have h : ((unitChildren.drop 82).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail83
+  exact all_take_drop (unitChildren.drop 82) 1 unitChild82 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild81 :
+    ((unitChildren.drop 81).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail81 : (unitChildren.drop 81).all (dead 10) = true := by
+  have h : ((unitChildren.drop 81).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail82
+  exact all_take_drop (unitChildren.drop 81) 1 unitChild81 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild80 :
+    ((unitChildren.drop 80).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail80 : (unitChildren.drop 80).all (dead 10) = true := by
+  have h : ((unitChildren.drop 80).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail81
+  exact all_take_drop (unitChildren.drop 80) 1 unitChild80 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild79 :
+    ((unitChildren.drop 79).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail79 : (unitChildren.drop 79).all (dead 10) = true := by
+  have h : ((unitChildren.drop 79).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail80
+  exact all_take_drop (unitChildren.drop 79) 1 unitChild79 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild78 :
+    ((unitChildren.drop 78).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail78 : (unitChildren.drop 78).all (dead 10) = true := by
+  have h : ((unitChildren.drop 78).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail79
+  exact all_take_drop (unitChildren.drop 78) 1 unitChild78 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild77 :
+    ((unitChildren.drop 77).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail77 : (unitChildren.drop 77).all (dead 10) = true := by
+  have h : ((unitChildren.drop 77).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail78
+  exact all_take_drop (unitChildren.drop 77) 1 unitChild77 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild76 :
+    ((unitChildren.drop 76).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail76 : (unitChildren.drop 76).all (dead 10) = true := by
+  have h : ((unitChildren.drop 76).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail77
+  exact all_take_drop (unitChildren.drop 76) 1 unitChild76 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild75 :
+    ((unitChildren.drop 75).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail75 : (unitChildren.drop 75).all (dead 10) = true := by
+  have h : ((unitChildren.drop 75).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail76
+  exact all_take_drop (unitChildren.drop 75) 1 unitChild75 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild74 :
+    ((unitChildren.drop 74).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail74 : (unitChildren.drop 74).all (dead 10) = true := by
+  have h : ((unitChildren.drop 74).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail75
+  exact all_take_drop (unitChildren.drop 74) 1 unitChild74 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild73 :
+    ((unitChildren.drop 73).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail73 : (unitChildren.drop 73).all (dead 10) = true := by
+  have h : ((unitChildren.drop 73).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail74
+  exact all_take_drop (unitChildren.drop 73) 1 unitChild73 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild72 :
+    ((unitChildren.drop 72).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail72 : (unitChildren.drop 72).all (dead 10) = true := by
+  have h : ((unitChildren.drop 72).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail73
+  exact all_take_drop (unitChildren.drop 72) 1 unitChild72 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild71 :
+    ((unitChildren.drop 71).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail71 : (unitChildren.drop 71).all (dead 10) = true := by
+  have h : ((unitChildren.drop 71).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail72
+  exact all_take_drop (unitChildren.drop 71) 1 unitChild71 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild70 :
+    ((unitChildren.drop 70).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail70 : (unitChildren.drop 70).all (dead 10) = true := by
+  have h : ((unitChildren.drop 70).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail71
+  exact all_take_drop (unitChildren.drop 70) 1 unitChild70 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild69 :
+    ((unitChildren.drop 69).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail69 : (unitChildren.drop 69).all (dead 10) = true := by
+  have h : ((unitChildren.drop 69).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail70
+  exact all_take_drop (unitChildren.drop 69) 1 unitChild69 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild68 :
+    ((unitChildren.drop 68).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail68 : (unitChildren.drop 68).all (dead 10) = true := by
+  have h : ((unitChildren.drop 68).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail69
+  exact all_take_drop (unitChildren.drop 68) 1 unitChild68 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild67 :
+    ((unitChildren.drop 67).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail67 : (unitChildren.drop 67).all (dead 10) = true := by
+  have h : ((unitChildren.drop 67).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail68
+  exact all_take_drop (unitChildren.drop 67) 1 unitChild67 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild66 :
+    ((unitChildren.drop 66).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail66 : (unitChildren.drop 66).all (dead 10) = true := by
+  have h : ((unitChildren.drop 66).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail67
+  exact all_take_drop (unitChildren.drop 66) 1 unitChild66 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild65 :
+    ((unitChildren.drop 65).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail65 : (unitChildren.drop 65).all (dead 10) = true := by
+  have h : ((unitChildren.drop 65).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail66
+  exact all_take_drop (unitChildren.drop 65) 1 unitChild65 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild64 :
+    ((unitChildren.drop 64).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail64 : (unitChildren.drop 64).all (dead 10) = true := by
+  have h : ((unitChildren.drop 64).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail65
+  exact all_take_drop (unitChildren.drop 64) 1 unitChild64 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild63 :
+    ((unitChildren.drop 63).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail63 : (unitChildren.drop 63).all (dead 10) = true := by
+  have h : ((unitChildren.drop 63).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail64
+  exact all_take_drop (unitChildren.drop 63) 1 unitChild63 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild62 :
+    ((unitChildren.drop 62).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail62 : (unitChildren.drop 62).all (dead 10) = true := by
+  have h : ((unitChildren.drop 62).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail63
+  exact all_take_drop (unitChildren.drop 62) 1 unitChild62 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild61 :
+    ((unitChildren.drop 61).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail61 : (unitChildren.drop 61).all (dead 10) = true := by
+  have h : ((unitChildren.drop 61).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail62
+  exact all_take_drop (unitChildren.drop 61) 1 unitChild61 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild60 :
+    ((unitChildren.drop 60).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail60 : (unitChildren.drop 60).all (dead 10) = true := by
+  have h : ((unitChildren.drop 60).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail61
+  exact all_take_drop (unitChildren.drop 60) 1 unitChild60 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild59 :
+    ((unitChildren.drop 59).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail59 : (unitChildren.drop 59).all (dead 10) = true := by
+  have h : ((unitChildren.drop 59).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail60
+  exact all_take_drop (unitChildren.drop 59) 1 unitChild59 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild58 :
+    ((unitChildren.drop 58).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail58 : (unitChildren.drop 58).all (dead 10) = true := by
+  have h : ((unitChildren.drop 58).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail59
+  exact all_take_drop (unitChildren.drop 58) 1 unitChild58 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild57 :
+    ((unitChildren.drop 57).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail57 : (unitChildren.drop 57).all (dead 10) = true := by
+  have h : ((unitChildren.drop 57).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail58
+  exact all_take_drop (unitChildren.drop 57) 1 unitChild57 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild56 :
+    ((unitChildren.drop 56).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail56 : (unitChildren.drop 56).all (dead 10) = true := by
+  have h : ((unitChildren.drop 56).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail57
+  exact all_take_drop (unitChildren.drop 56) 1 unitChild56 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild55 :
+    ((unitChildren.drop 55).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail55 : (unitChildren.drop 55).all (dead 10) = true := by
+  have h : ((unitChildren.drop 55).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail56
+  exact all_take_drop (unitChildren.drop 55) 1 unitChild55 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild54 :
+    ((unitChildren.drop 54).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail54 : (unitChildren.drop 54).all (dead 10) = true := by
+  have h : ((unitChildren.drop 54).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail55
+  exact all_take_drop (unitChildren.drop 54) 1 unitChild54 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild53 :
+    ((unitChildren.drop 53).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail53 : (unitChildren.drop 53).all (dead 10) = true := by
+  have h : ((unitChildren.drop 53).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail54
+  exact all_take_drop (unitChildren.drop 53) 1 unitChild53 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild52 :
+    ((unitChildren.drop 52).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail52 : (unitChildren.drop 52).all (dead 10) = true := by
+  have h : ((unitChildren.drop 52).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail53
+  exact all_take_drop (unitChildren.drop 52) 1 unitChild52 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild51 :
+    ((unitChildren.drop 51).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail51 : (unitChildren.drop 51).all (dead 10) = true := by
+  have h : ((unitChildren.drop 51).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail52
+  exact all_take_drop (unitChildren.drop 51) 1 unitChild51 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild50 :
+    ((unitChildren.drop 50).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail50 : (unitChildren.drop 50).all (dead 10) = true := by
+  have h : ((unitChildren.drop 50).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail51
+  exact all_take_drop (unitChildren.drop 50) 1 unitChild50 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild49 :
+    ((unitChildren.drop 49).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail49 : (unitChildren.drop 49).all (dead 10) = true := by
+  have h : ((unitChildren.drop 49).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail50
+  exact all_take_drop (unitChildren.drop 49) 1 unitChild49 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild48 :
+    ((unitChildren.drop 48).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail48 : (unitChildren.drop 48).all (dead 10) = true := by
+  have h : ((unitChildren.drop 48).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail49
+  exact all_take_drop (unitChildren.drop 48) 1 unitChild48 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild47 :
+    ((unitChildren.drop 47).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail47 : (unitChildren.drop 47).all (dead 10) = true := by
+  have h : ((unitChildren.drop 47).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail48
+  exact all_take_drop (unitChildren.drop 47) 1 unitChild47 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild46 :
+    ((unitChildren.drop 46).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail46 : (unitChildren.drop 46).all (dead 10) = true := by
+  have h : ((unitChildren.drop 46).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail47
+  exact all_take_drop (unitChildren.drop 46) 1 unitChild46 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild45 :
+    ((unitChildren.drop 45).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail45 : (unitChildren.drop 45).all (dead 10) = true := by
+  have h : ((unitChildren.drop 45).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail46
+  exact all_take_drop (unitChildren.drop 45) 1 unitChild45 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild44 :
+    ((unitChildren.drop 44).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail44 : (unitChildren.drop 44).all (dead 10) = true := by
+  have h : ((unitChildren.drop 44).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail45
+  exact all_take_drop (unitChildren.drop 44) 1 unitChild44 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild43 :
+    ((unitChildren.drop 43).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail43 : (unitChildren.drop 43).all (dead 10) = true := by
+  have h : ((unitChildren.drop 43).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail44
+  exact all_take_drop (unitChildren.drop 43) 1 unitChild43 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild42 :
+    ((unitChildren.drop 42).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail42 : (unitChildren.drop 42).all (dead 10) = true := by
+  have h : ((unitChildren.drop 42).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail43
+  exact all_take_drop (unitChildren.drop 42) 1 unitChild42 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild41 :
+    ((unitChildren.drop 41).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail41 : (unitChildren.drop 41).all (dead 10) = true := by
+  have h : ((unitChildren.drop 41).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail42
+  exact all_take_drop (unitChildren.drop 41) 1 unitChild41 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild40 :
+    ((unitChildren.drop 40).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail40 : (unitChildren.drop 40).all (dead 10) = true := by
+  have h : ((unitChildren.drop 40).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail41
+  exact all_take_drop (unitChildren.drop 40) 1 unitChild40 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild39 :
+    ((unitChildren.drop 39).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail39 : (unitChildren.drop 39).all (dead 10) = true := by
+  have h : ((unitChildren.drop 39).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail40
+  exact all_take_drop (unitChildren.drop 39) 1 unitChild39 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild38 :
+    ((unitChildren.drop 38).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail38 : (unitChildren.drop 38).all (dead 10) = true := by
+  have h : ((unitChildren.drop 38).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail39
+  exact all_take_drop (unitChildren.drop 38) 1 unitChild38 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild37 :
+    ((unitChildren.drop 37).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail37 : (unitChildren.drop 37).all (dead 10) = true := by
+  have h : ((unitChildren.drop 37).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail38
+  exact all_take_drop (unitChildren.drop 37) 1 unitChild37 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild36 :
+    ((unitChildren.drop 36).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail36 : (unitChildren.drop 36).all (dead 10) = true := by
+  have h : ((unitChildren.drop 36).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail37
+  exact all_take_drop (unitChildren.drop 36) 1 unitChild36 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild35 :
+    ((unitChildren.drop 35).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail35 : (unitChildren.drop 35).all (dead 10) = true := by
+  have h : ((unitChildren.drop 35).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail36
+  exact all_take_drop (unitChildren.drop 35) 1 unitChild35 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild34 :
+    ((unitChildren.drop 34).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail34 : (unitChildren.drop 34).all (dead 10) = true := by
+  have h : ((unitChildren.drop 34).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail35
+  exact all_take_drop (unitChildren.drop 34) 1 unitChild34 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild33 :
+    ((unitChildren.drop 33).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail33 : (unitChildren.drop 33).all (dead 10) = true := by
+  have h : ((unitChildren.drop 33).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail34
+  exact all_take_drop (unitChildren.drop 33) 1 unitChild33 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild32 :
+    ((unitChildren.drop 32).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail32 : (unitChildren.drop 32).all (dead 10) = true := by
+  have h : ((unitChildren.drop 32).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail33
+  exact all_take_drop (unitChildren.drop 32) 1 unitChild32 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild31 :
+    ((unitChildren.drop 31).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail31 : (unitChildren.drop 31).all (dead 10) = true := by
+  have h : ((unitChildren.drop 31).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail32
+  exact all_take_drop (unitChildren.drop 31) 1 unitChild31 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild30 :
+    ((unitChildren.drop 30).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail30 : (unitChildren.drop 30).all (dead 10) = true := by
+  have h : ((unitChildren.drop 30).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail31
+  exact all_take_drop (unitChildren.drop 30) 1 unitChild30 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild29 :
+    ((unitChildren.drop 29).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail29 : (unitChildren.drop 29).all (dead 10) = true := by
+  have h : ((unitChildren.drop 29).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail30
+  exact all_take_drop (unitChildren.drop 29) 1 unitChild29 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild28 :
+    ((unitChildren.drop 28).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail28 : (unitChildren.drop 28).all (dead 10) = true := by
+  have h : ((unitChildren.drop 28).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail29
+  exact all_take_drop (unitChildren.drop 28) 1 unitChild28 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild27 :
+    ((unitChildren.drop 27).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail27 : (unitChildren.drop 27).all (dead 10) = true := by
+  have h : ((unitChildren.drop 27).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail28
+  exact all_take_drop (unitChildren.drop 27) 1 unitChild27 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild26 :
+    ((unitChildren.drop 26).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail26 : (unitChildren.drop 26).all (dead 10) = true := by
+  have h : ((unitChildren.drop 26).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail27
+  exact all_take_drop (unitChildren.drop 26) 1 unitChild26 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild25 :
+    ((unitChildren.drop 25).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail25 : (unitChildren.drop 25).all (dead 10) = true := by
+  have h : ((unitChildren.drop 25).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail26
+  exact all_take_drop (unitChildren.drop 25) 1 unitChild25 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild24 :
+    ((unitChildren.drop 24).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail24 : (unitChildren.drop 24).all (dead 10) = true := by
+  have h : ((unitChildren.drop 24).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail25
+  exact all_take_drop (unitChildren.drop 24) 1 unitChild24 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild23 :
+    ((unitChildren.drop 23).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail23 : (unitChildren.drop 23).all (dead 10) = true := by
+  have h : ((unitChildren.drop 23).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail24
+  exact all_take_drop (unitChildren.drop 23) 1 unitChild23 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild22 :
+    ((unitChildren.drop 22).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail22 : (unitChildren.drop 22).all (dead 10) = true := by
+  have h : ((unitChildren.drop 22).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail23
+  exact all_take_drop (unitChildren.drop 22) 1 unitChild22 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild21 :
+    ((unitChildren.drop 21).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail21 : (unitChildren.drop 21).all (dead 10) = true := by
+  have h : ((unitChildren.drop 21).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail22
+  exact all_take_drop (unitChildren.drop 21) 1 unitChild21 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild20 :
+    ((unitChildren.drop 20).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail20 : (unitChildren.drop 20).all (dead 10) = true := by
+  have h : ((unitChildren.drop 20).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail21
+  exact all_take_drop (unitChildren.drop 20) 1 unitChild20 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild19 :
+    ((unitChildren.drop 19).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail19 : (unitChildren.drop 19).all (dead 10) = true := by
+  have h : ((unitChildren.drop 19).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail20
+  exact all_take_drop (unitChildren.drop 19) 1 unitChild19 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild18 :
+    ((unitChildren.drop 18).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail18 : (unitChildren.drop 18).all (dead 10) = true := by
+  have h : ((unitChildren.drop 18).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail19
+  exact all_take_drop (unitChildren.drop 18) 1 unitChild18 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild17 :
+    ((unitChildren.drop 17).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail17 : (unitChildren.drop 17).all (dead 10) = true := by
+  have h : ((unitChildren.drop 17).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail18
+  exact all_take_drop (unitChildren.drop 17) 1 unitChild17 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild16 :
+    ((unitChildren.drop 16).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail16 : (unitChildren.drop 16).all (dead 10) = true := by
+  have h : ((unitChildren.drop 16).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail17
+  exact all_take_drop (unitChildren.drop 16) 1 unitChild16 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild15 :
+    ((unitChildren.drop 15).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail15 : (unitChildren.drop 15).all (dead 10) = true := by
+  have h : ((unitChildren.drop 15).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail16
+  exact all_take_drop (unitChildren.drop 15) 1 unitChild15 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild14 :
+    ((unitChildren.drop 14).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail14 : (unitChildren.drop 14).all (dead 10) = true := by
+  have h : ((unitChildren.drop 14).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail15
+  exact all_take_drop (unitChildren.drop 14) 1 unitChild14 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild13 :
+    ((unitChildren.drop 13).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail13 : (unitChildren.drop 13).all (dead 10) = true := by
+  have h : ((unitChildren.drop 13).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail14
+  exact all_take_drop (unitChildren.drop 13) 1 unitChild13 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild12 :
+    ((unitChildren.drop 12).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail12 : (unitChildren.drop 12).all (dead 10) = true := by
+  have h : ((unitChildren.drop 12).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail13
+  exact all_take_drop (unitChildren.drop 12) 1 unitChild12 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild11 :
+    ((unitChildren.drop 11).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail11 : (unitChildren.drop 11).all (dead 10) = true := by
+  have h : ((unitChildren.drop 11).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail12
+  exact all_take_drop (unitChildren.drop 11) 1 unitChild11 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild10 :
+    ((unitChildren.drop 10).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail10 : (unitChildren.drop 10).all (dead 10) = true := by
+  have h : ((unitChildren.drop 10).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail11
+  exact all_take_drop (unitChildren.drop 10) 1 unitChild10 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild9 :
+    ((unitChildren.drop 9).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail9 : (unitChildren.drop 9).all (dead 10) = true := by
+  have h : ((unitChildren.drop 9).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail10
+  exact all_take_drop (unitChildren.drop 9) 1 unitChild9 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild8 :
+    ((unitChildren.drop 8).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail8 : (unitChildren.drop 8).all (dead 10) = true := by
+  have h : ((unitChildren.drop 8).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail9
+  exact all_take_drop (unitChildren.drop 8) 1 unitChild8 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild7 :
+    ((unitChildren.drop 7).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail7 : (unitChildren.drop 7).all (dead 10) = true := by
+  have h : ((unitChildren.drop 7).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail8
+  exact all_take_drop (unitChildren.drop 7) 1 unitChild7 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild6 :
+    ((unitChildren.drop 6).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail6 : (unitChildren.drop 6).all (dead 10) = true := by
+  have h : ((unitChildren.drop 6).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail7
+  exact all_take_drop (unitChildren.drop 6) 1 unitChild6 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild5 :
+    ((unitChildren.drop 5).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail5 : (unitChildren.drop 5).all (dead 10) = true := by
+  have h : ((unitChildren.drop 5).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail6
+  exact all_take_drop (unitChildren.drop 5) 1 unitChild5 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild4 :
+    ((unitChildren.drop 4).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail4 : (unitChildren.drop 4).all (dead 10) = true := by
+  have h : ((unitChildren.drop 4).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail5
+  exact all_take_drop (unitChildren.drop 4) 1 unitChild4 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild3 :
+    ((unitChildren.drop 3).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail3 : (unitChildren.drop 3).all (dead 10) = true := by
+  have h : ((unitChildren.drop 3).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail4
+  exact all_take_drop (unitChildren.drop 3) 1 unitChild3 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild2 :
+    ((unitChildren.drop 2).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail2 : (unitChildren.drop 2).all (dead 10) = true := by
+  have h : ((unitChildren.drop 2).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail3
+  exact all_take_drop (unitChildren.drop 2) 1 unitChild2 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild1 :
+    ((unitChildren.drop 1).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail1 : (unitChildren.drop 1).all (dead 10) = true := by
+  have h : ((unitChildren.drop 1).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail2
+  exact all_take_drop (unitChildren.drop 1) 1 unitChild1 h
+
+set_option maxRecDepth 32000 in
+set_option maxHeartbeats 0 in
+private theorem unitChild0 :
+    ((unitChildren.drop 0).take 1).all (dead 10) = true := by
+  decide +kernel
+
+private theorem unitTail0 : (unitChildren.drop 0).all (dead 10) = true := by
+  have h : ((unitChildren.drop 0).drop 1).all (dead 10) = true := by
+    simpa only [List.drop_drop] using unitTail1
+  exact all_take_drop (unitChildren.drop 0) 1 unitChild0 h
+
+theorem kids_ok : (allKids 10 (inputs.map BitVec.toNat)).all (dead 10) = true := by
+  simpa only [List.drop_zero, unitChildren] using unitTail0
 
 theorem main : ¬ PEqualNP.Represents.RepSizeAtMost graph 11 :=
   no_rep 11 (refute 10 inputs (by decide) roots_ok kids_ok target rfl)
 
 end PEqualNP.Outside.L_meta_69459
 
-theorem PEqualNP.Outside.L_meta_69459 :
-¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_69459 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 12 C ∧
   C.size ≤ 11 ∧
