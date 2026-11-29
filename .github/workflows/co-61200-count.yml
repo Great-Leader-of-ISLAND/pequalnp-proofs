@@ -50,7 +50,7 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61200Chunks PEqualNP.Co61200Count PEqualNP.Co61200Windows PEqualNP.Co61200Flip PEqualNP.Co61200Lower PEqualNP.Co61200Equality
+          timeout 540 lake build PEqualNP.Co61200Equality
       - name: Run the unmodified project checker
         working-directory: project
         timeout-minutes: 13

@@ -32,11 +32,11 @@ private theorem changed_after (view : Fin m → Finset (Fin c)) (port : Fin k �
   · have yes : chooseComponents view port a b f M (component view a b f (port u)) = true := by
       change decide (∃ v ∈ M, component view a b f (port v) = component view a b f (port u)) = true
       exact decide_eq_true ⟨u,hu,rfl⟩
-    cases h : g u <;> simp [flip,yes,col,wanted,h,hne,Ne.symm hne,hu]
+    cases h : g u <;> simp [Co61200Flip.flip,yes,col,wanted,h,hne,Ne.symm hne,hu]
   · have no : chooseComponents view port a b f M (component view a b f (port u)) = false := by
       change decide (∃ v ∈ M, component view a b f (port v) = component view a b f (port u)) = false
       exact decide_eq_false fun ⟨v,hv,eq⟩ => hu (stable v u eq hv)
-    simp [flip,no,col,hu]
+    simp [Co61200Flip.flip,no,col,hu]
 
 private theorem restored (view : Fin m → Finset (Fin c)) (port : Fin k → Fin c)
     {a b : Fin q} (hne : a ≠ b) (g : Fin k → Bool) (f : Fin c → Fin q)
@@ -48,8 +48,7 @@ private theorem restored (view : Fin m → Finset (Fin c)) (port : Fin k → Fin
   have delta := changed_after view port hne g f base M stable
   have pickEq : chooseComponents view port a b (flip view a b f pick) M = pick := by
     funext C
-    unfold chooseComponents pick
-    simp only [component_flip]
+    simp only [pick, chooseComponents, component_flip]
   unfold restore
   change flip view a b (flip view a b f pick) (chooseComponents view port a b (flip view a b f pick)
     (changed port a b g (flip view a b f pick))) = f
@@ -155,8 +154,10 @@ theorem lower (view : Fin m → Finset (Fin c)) (port : Fin k → Fin c)
       subst y
       exact Prod.ext rfl (inj x xS hxy)
     · intro x hx
-      have hS := (Finset.mem_product.mp hx).1
-      simpa [encode,hS] using (properties x.1 hS x.2).2.1
+      have hS : x.1 ∈ S := (Finset.mem_product.mp hx).1
+      have atX : encode x = fn x.1 hS x.2 := dif_pos hS
+      rw [atX]
+      exact (properties x.1 hS x.2).2.1
   · simp [coefficient,parity]
 
 end Co61200Lower
