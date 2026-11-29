@@ -1445,7 +1445,7 @@ theorem clean_iff {n t M : ℕ} (hM : 0 < M) {D E : Board n} {R C : Shore n}
         Nat.ModEq (modulus n t M k) (pieces D U V).card (pieces E U V).card := by
       intro k
       induction k using Nat.strong_induction_on with
-      | h k ih =>
+      | ind k ih =>
         intro U uR V vC uK same
         subst k
         by_cases empty : U.card = 0
