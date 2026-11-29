@@ -2,6 +2,8 @@
 """Assemble an outside proof and enforce format and exact-statement verification."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 import hashlib
 import json
 from pathlib import Path
@@ -18,7 +20,7 @@ WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
 AUTHORITY = '.github/workflows/authoritative.yml'
 # Reaudit its required calls and the shared workflow before accepting a new upstream revision.
-REVIEWED_AUTHORITY_SHA256 = 'b4f37bf1c3f57ad66a53deb48ac170e349c073fd0199898432df5bd15ba782bf'
+REVIEWED_AUTHORITY_SHA256 = 'ae80a199955408447d865f0180f8e4ccb298f0c428677d425a0b550a7a561e97'
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
@@ -44,6 +46,12 @@ def gh_json(endpoint):
 
 def raw_file(repo, commit, path):
     return fetch(f'https://raw.githubusercontent.com/{repo}/{commit}/{path}')
+
+
+def independent_reads(*reads):
+    with ThreadPoolExecutor(max_workers=len(reads)) as pool:
+        pending = [pool.submit(read) for read in reads]
+        return tuple(item.result() for item in pending)
 
 
 def sha256(data):
@@ -120,7 +128,7 @@ def trusted_signature(commit, outside):
     return root['tools'], lean, modules, dependencies
 
 
-def require_run(run_id, live, file):
+def read_run_receipt(run_id, filename, file):
     if not re.fullmatch(r'[1-9][0-9]*', run_id):
         raise SystemExit('Use the numeric ID of the completed fork check.')
     run = gh_json(f'repos/{FORK}/actions/runs/{run_id}')
@@ -129,25 +137,38 @@ def require_run(run_id, live, file):
     head = run['head_sha']
     if not re.fullmatch(r'[0-9a-f]{40}', head):
         raise SystemExit('The verification run has no immutable head.')
-    for path, local in ((WORKFLOW, TEMPLATE), ('research/outside-proof.py', Path(__file__))):
-        if raw_file(FORK, head, path) != local.read_bytes():
-            raise SystemExit(f'The verification run did not use the current shared verifier: {path}.')
-    if raw_file(FORK, head, 'research/' + Path(live['file']).name) != file.read_bytes():
+    workflow, driver, proof, metadata_json, output = independent_reads(
+        partial(raw_file, FORK, head, WORKFLOW),
+        partial(raw_file, FORK, head, 'research/outside-proof.py'),
+        partial(raw_file, FORK, head, 'research/' + Path(filename).name),
+        partial(raw_file, FORK, head, 'research/verification.json'),
+        partial(subprocess.check_output, ['gh', 'run', 'view', run_id, '-R', FORK, '--log'], text=True, timeout=30),
+    )
+    if workflow != TEMPLATE.read_bytes():
+        raise SystemExit(f'The verification run did not use the current shared verifier: {WORKFLOW}.')
+    if driver != Path(__file__).read_bytes():
+        raise SystemExit('The verification run did not use the current shared verifier: research/outside-proof.py.')
+    if proof != file.read_bytes():
         raise SystemExit('The fork run did not validate these exact source bytes.')
-    metadata = json.loads(raw_file(FORK, head, 'research/verification.json'))
-    output = subprocess.check_output(['gh', 'run', 'view', run_id, '-R', FORK, '--log'], text=True, timeout=30)
+    metadata = json.loads(metadata_json)
     prefix = re.compile(r'^lean\tPublish preflight receipt\t[^\t ]+ ' + re.escape(RECEIPT_MARKER))
     lines = [prefix.sub('', line) for line in output.splitlines() if prefix.match(line)]
     if len(lines) != 1:
         raise SystemExit('The successful fork run has no unique completed preflight receipt.')
     observed = json.loads(lines[0])
     bind_evidence(metadata, observed)
-    bind_evidence(live, observed)
     if metadata.get('base') != observed.get('base') or not re.fullmatch(r'[0-9a-f]{40}', observed.get('base', '')):
         raise SystemExit('The fork run did not validate the recorded upstream commit.')
+    return observed
+
+
+def require_run(run_id, live, observed):
+    bind_evidence(live, observed)
     if live['base'] != observed['base']:
         outside = observed['outside_imports']
-        if trusted_signature(live['base'], outside) != trusted_signature(observed['base'], outside):
+        current, verified = independent_reads(partial(trusted_signature, live['base'], outside),
+                                              partial(trusted_signature, observed['base'], outside))
+        if current != verified:
             raise SystemExit('Trusted sources changed after Lean validation. Verify again on the current main.')
     print(f'Full official source guard and exact-statement Lean check verified in run {run_id}.', flush=True)
 
@@ -162,11 +183,20 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
     if authority_sha != REVIEWED_AUTHORITY_SHA256:
         raise SystemExit(f'Upstream authoritative.yml changed at {upstream}. '
                          'Review its required calls before using the shared verifier.')
-    guard = raw_file(REPO, upstream, '.github/scripts/outside-guard.mjs')
-    try:
-        row = fetch(ROW_URL + unit)
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        raise SystemExit(f'Could not read the official desk row for {unit}; preflight stopped.') from None
+    def read_row():
+        try:
+            return fetch(ROW_URL + unit)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            raise SystemExit(f'Could not read the official desk row for {unit}; preflight stopped.') from None
+
+    reads = [partial(raw_file, REPO, upstream, '.github/scripts/outside-guard.mjs'), read_row]
+    if pr_head:
+        if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
+            raise SystemExit('Use the full immutable prospective head.')
+        reads.extend([partial(gh_json, f'repos/{FORK}/compare/{upstream}...{pr_head}'),
+                      partial(gh_json, f'repos/{FORK}/git/trees/{pr_head}?recursive=1'),
+                      partial(gh_json, 'user')])
+    guard, row, *prospective = independent_reads(*reads)
     content = proof.read_bytes()
     with TemporaryDirectory(prefix='pnp-outside-preflight-') as work:
         directory = Path(work)
@@ -178,19 +208,18 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         frozen.write_bytes(content)
         staged = {}
         if pr_head:
-            if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
-                raise SystemExit('Use the full immutable prospective head.')
-            changes = gh_json(f'repos/{FORK}/compare/{upstream}...{pr_head}')
+            changes, tree, account = prospective
             files = compared_files(changes, pr_head)
-            tree = gh_json(f'repos/{FORK}/git/trees/{pr_head}?recursive=1')
-            author = gh_json('user')['login']
-            staged = prospective_pr(script, directory, pr_head, author, files, tree)
+            staged = prospective_pr(script, directory, pr_head, account['login'], files, tree)
             blob = hashlib.sha1(f'blob {len(content)}\0'.encode() + content).hexdigest()
             if staged != {'file': filename, 'head': pr_head, 'blob': blob}:
                 raise SystemExit('The proposed PR does not contain the verified file and bytes.')
         extra_kind = [requested_kind] if requested_kind else []
         run_guard(script, 'gap', gap, unit, filename, directory, *extra_kind)
         kind = (directory / 'gap.kind').read_text().strip()
+        checker_kind = directory / 'checker.kind'
+        if not checker_kind.is_file() or checker_kind.read_text().strip() != kind:
+            raise SystemExit('Official guard checker.kind is missing or differs from the requested ordinary proof kind.')
         run_guard(script, 'imports', frozen, directory / 'imports.json', filename, kind)
         statement_sha = sha256((directory / 'statement.txt').read_bytes())
         imports_sha = sha256((directory / 'imports.json').read_bytes())
@@ -261,9 +290,13 @@ if __name__ == '__main__':
             assemble(module, args.draft, candidate)
             record = preflight(args.unit, filename, candidate, args.upstream, args.kind)
             candidate.replace(args.proof)
+    elif args.verify_run:
+        record, observed = independent_reads(
+            partial(preflight, args.unit, filename, args.proof, args.upstream, args.kind, args.pr_head),
+            partial(read_run_receipt, args.verify_run, filename, args.proof),
+        )
+        require_run(args.verify_run, record, observed)
     else:
         record = preflight(args.unit, filename, args.proof, args.upstream, args.kind, args.pr_head)
-    if args.verify_run:
-        require_run(args.verify_run, record, args.proof)
     if args.receipt:
         args.receipt.write_text(json.dumps(record) + '\n')
