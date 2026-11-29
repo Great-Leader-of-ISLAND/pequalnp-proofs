@@ -20,7 +20,7 @@ WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
 AUTHORITY = '.github/workflows/authoritative.yml'
 # Reaudit its required calls and the shared workflow before accepting a new upstream revision.
-REVIEWED_AUTHORITY_SHA256 = 'b4f37bf1c3f57ad66a53deb48ac170e349c073fd0199898432df5bd15ba782bf'
+REVIEWED_AUTHORITY_SHA256 = 'ae80a199955408447d865f0180f8e4ccb298f0c428677d425a0b550a7a561e97'
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
@@ -217,6 +217,9 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         extra_kind = [requested_kind] if requested_kind else []
         run_guard(script, 'gap', gap, unit, filename, directory, *extra_kind)
         kind = (directory / 'gap.kind').read_text().strip()
+        checker_kind = directory / 'checker.kind'
+        if not checker_kind.is_file() or checker_kind.read_text().strip() != kind:
+            raise SystemExit('Official guard checker.kind is missing or differs from the requested ordinary proof kind.')
         run_guard(script, 'imports', frozen, directory / 'imports.json', filename, kind)
         statement_sha = sha256((directory / 'statement.txt').read_bytes())
         imports_sha = sha256((directory / 'imports.json').read_bytes())

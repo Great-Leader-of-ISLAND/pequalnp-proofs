@@ -44,6 +44,7 @@ jobs:
           }
           guard gap control/gap.json "$unit" "$file" control "$kind"
           test "$(cat control/gap.kind)" = "$kind"
+          test "$(cat control/checker.kind)" = "$kind"
           guard imports "$candidate" control/imports.json "$file" "$kind"
           guard closure project control/imports.json "$file" control "$kind"
           test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
@@ -70,7 +71,7 @@ jobs:
           set -euo pipefail
           meta=../source/research/verification.json
           file=$(jq -er .file "$meta")
-          kind=$(cat ../control/gap.kind)
+          kind=$(cat ../control/checker.kind)
           outside=$(wc -l < ../control/outside-imports.txt)
           minutes=$((20 + 4 * outside))
           if (( minutes > 45 )); then minutes=45; fi
