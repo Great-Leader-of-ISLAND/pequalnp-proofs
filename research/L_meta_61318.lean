@@ -80,6 +80,6 @@ theorem PEqualNP.Outside.L_meta_61318 : (∃ gs : List ((Set (Fin 5 × Fin 5)) �
       (fun (A : Set (Set (Fin 5 × Fin 5))) (g : (Set (Fin 5 × Fin 5)) × (Set (Fin 5 × Fin 5)) × Bool) =>
         A ∪ {z | g.1 ∈ A ∧ g.2.1 ∈ A ∧ z = (if g.2.2 then g.1 ∩ g.2.1 else g.1 ∪ g.2.1)})
       {t | (∃ a : Set (Fin 5), t = {p | p.1 ∈ a}) ∨ (∃ a : Set (Fin 5), t = {p | p.2 ∈ a})}) := by
-  refine ⟨PEqualNP.Outside.L_meta_61318.[PEqualNP.Outside.L_meta_61318.g0, PEqualNP.Outside.L_meta_61318.g1, PEqualNP.Outside.L_meta_61318.g2, PEqualNP.Outside.L_meta_61318.g3, PEqualNP.Outside.L_meta_61318.g4, PEqualNP.Outside.L_meta_61318.g5, PEqualNP.Outside.L_meta_61318.g6], by decide, ?_⟩
+  refine ⟨[PEqualNP.Outside.L_meta_61318.g0, PEqualNP.Outside.L_meta_61318.g1, PEqualNP.Outside.L_meta_61318.g2, PEqualNP.Outside.L_meta_61318.g3, PEqualNP.Outside.L_meta_61318.g4, PEqualNP.Outside.L_meta_61318.g5, PEqualNP.Outside.L_meta_61318.g6], by decide, ?_⟩
   rw [PEqualNP.Outside.L_meta_61318.table]
   exact PEqualNP.Outside.L_meta_61318.m6
