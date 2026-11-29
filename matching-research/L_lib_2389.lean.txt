@@ -531,7 +531,6 @@ private theorem only_id {n : Nat} (F : Board (Fin n)) (up : F ⊆ forward n)
     · exact le_of_eq (congrArg Fin.val ((mem_diag _).mp h₁))
     · exact le_of_lt ((mem_forward _).mp (up h₂))
   ext i
-  apply Fin.ext
   change (p i).val = i.val
   refine le_antisymm ?_ (monotone i)
   by_contra hn
@@ -589,6 +588,42 @@ theorem construction {n t : Nat} (allowed : t ≤ n.choose 2) :
 
 end Co2389Lower
 
+namespace Co2389Exact
+
+open Co2389Board
+
+noncomputable def deskCount {n : ℕ} (E : Finset (Fin n × Fin n)) : ℕ :=
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter (fun σ => ∀ i, (i, σ i) ∈ E)).card
+
+noncomputable def deskGains {n : ℕ} (E : Finset (Fin n × Fin n)) : Finset (Fin n × Fin n) :=
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  let count := fun B : Finset (Fin n × Fin n) =>
+    ((Finset.univ : Finset (Equiv.Perm (Fin n))).filter (fun σ => ∀ i, (i, σ i) ∈ B)).card
+  ((Finset.univ : Finset (Fin n × Fin n)).filter
+    (fun e => e ∉ E ∧ count E < count (insert e E)))
+
+theorem count_agrees {n : ℕ} (E : Board (Fin n)) : deskCount E = (matchings E).card := by
+  unfold deskCount
+  congr 1
+  ext σ
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_matches, Valid]
+
+private theorem insert_agrees {n : ℕ} (E : Board (Fin n)) (e : Fin n × Fin n) :
+    (letI : ∀ P : Prop, Decidable P := Classical.propDecidable; insert e E) = insert e E := by
+  ext x
+  simp only [Finset.mem_insert]
+
+theorem gains_agree {n : ℕ} (E : Board (Fin n)) : deskGains E = gains E := by
+  ext e
+  rw [mem_gains_count]
+  simp only [deskGains, Finset.mem_filter, Finset.mem_univ, true_and]
+  change (e ∉ E ∧ deskCount E < deskCount
+      (letI : ∀ P : Prop, Decidable P := Classical.propDecidable; insert e E)) ↔ _
+  rw [insert_agrees, count_agrees, count_agrees]
+
+end Co2389Exact
+
 end PEqualNP.Outside.L_lib_2389_aux
 
 open PEqualNP.Outside.L_lib_2389_aux in
@@ -605,4 +640,9 @@ letI : ∀ P : Prop, Decidable P := Classical.propDecidable
     ∃ E : Finset (V × V), E.card = n+t ∧ count E = 1 ∧ gains E = cap := by
   dsimp only
   intro n t allowed
+  change (∀ E : Finset (Fin n × Fin n), E.card = n+t → Co2389Exact.deskCount E = 1 →
+      (Co2389Exact.deskGains E).card ≤ (min n (t+1)).choose 2) ∧
+    ∃ E : Finset (Fin n × Fin n), E.card = n+t ∧ Co2389Exact.deskCount E = 1 ∧
+      (Co2389Exact.deskGains E).card = (min n (t+1)).choose 2
+  simp only [Co2389Exact.count_agrees, Co2389Exact.gains_agree]
   exact ⟨Co2389Upper.general, Co2389Lower.construction allowed⟩

@@ -1,4 +1,4 @@
-name: Verify finite matching lemmas
+name: Run the official checker on L-lib-2389
 on:
   push:
     branches: [co-2389-matching-20261129]
@@ -11,8 +11,10 @@ jobs:
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: 'ab515145d164e591adabfa5a3db18cf1c37cdd02'
+      PROOF_SHA: 'ae121f1032766dae0208522f4de9b5cff96f5aa3503a5d875db2b4fd7a8d66dc'
+      STATEMENT_SHA: 'e5b23213d697b7c5008dc1739a9414359c689734585b19a2a981221374716063'
     steps:
-      - name: Fetch pinned research and project
+      - name: Fetch exact witness and upstream revision
         run: |
           set -euo pipefail
           git init -q source
@@ -22,12 +24,12 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          (cd source && sha256sum -c matching-research/SHA256SUMS)
-          cp source/matching-research/*.lean project/lean/PEqualNP/
+          echo "$PROOF_SHA  source/matching-research/L_lib_2389.lean.txt" | sha256sum -c -
+          echo "$STATEMENT_SHA  source/matching-research/statement.txt" | sha256sum -c -
           test ! -e project/lean/PEqualNP/Outside/L_lib_2389.lean
           cp source/matching-research/L_lib_2389.lean.txt project/lean/PEqualNP/Outside/L_lib_2389.lean
           cp source/matching-research/statement.txt project/original-statement.txt
-      - name: Install the repository's Lean toolchain
+      - name: Install the pinned Lean toolchain
         working-directory: project/lean
         run: |
           set -euo pipefail
@@ -37,20 +39,12 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Restore Mathlib
+      - name: Restore the Mathlib cache
         working-directory: project/lean
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: |
           lean --version
           lake exe cache get
-      - name: Compile the matching lemmas
-        working-directory: project/lean
-        timeout-minutes: 10
-        run: >
-          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
-          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
-          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co2389Lower
       - name: Run the unmodified project checker
         working-directory: project
         timeout-minutes: 13
