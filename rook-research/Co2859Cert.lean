@@ -1,9 +1,10 @@
 import PEqualNP.Co2859Adaptive
 import PEqualNP.Co2859Board
+import PEqualNP.Co2859FastAll
 
 namespace Co2859Cert
 
-open Co2859Adaptive Co2859Board
+open Co2859Adaptive Co2859Board Co2859FastAll
 
 def decode (code : ℕ) : Word := fun i =>
   ⟨(code / 5^i.val) % 5, Nat.mod_lt _ (by decide)⟩
@@ -43,7 +44,7 @@ def stepCheck (perms : Fin 24 → Equiv.Perm I) (table : StateTable) (moves : Mo
   decide (j.1 < (table d).size) &&
     (words table d j.1).all (fun a =>
       let w := moved perms j a
-      decide (encode w ∈ words table (d+1) i ∧ cnt w q = j.2.1))
+      decide (encode w ∈ words table (d+1) i ∧ fastCnt w q = j.2.1))
 
 private theorem checked_leaf (S : List ℕ) (h : leafCheck S = true) :
     Good cnt 0 (S.map decode) := by
@@ -73,7 +74,7 @@ theorem checked_table (perms : Fin 24 → Equiv.Perm I) (table : StateTable) (mo
     change (decide (j.1 < (table d).size) &&
       (words table d j.1).all (fun a =>
         decide (encode (moved perms j a) ∈ words table (d+1) i ∧
-          cnt (moved perms j a) q = j.2.1))) = true at validity
+          fastCnt (moved perms j a) q = j.2.1))) = true at validity
     obtain ⟨smaller, members⟩ := Bool.and_eq_true_iff.mp validity
     have child := ih (by omega) j.1 (of_decide_eq_true smaller)
     have renamed := child.map (rename r c) pair (rename_injective r c) pair.surjective
@@ -84,6 +85,6 @@ theorem checked_table (perms : Fin 24 → Equiv.Perm I) (table : StateTable) (mo
     obtain ⟨u,hu,rfl⟩ := List.mem_map.mp hw
     have good := of_decide_eq_true (List.all_eq_true.mp members u hu)
     exact List.mem_filter.mpr
-      ⟨List.mem_map.mpr ⟨_,good.1,decode_encode _⟩,decide_eq_true good.2⟩
+      ⟨List.mem_map.mpr ⟨_,good.1,decode_encode _⟩,decide_eq_true ((cnt_eq_fast _ _).trans good.2)⟩
 
 end Co2859Cert
