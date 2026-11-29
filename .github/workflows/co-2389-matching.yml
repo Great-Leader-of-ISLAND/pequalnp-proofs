@@ -7,10 +7,10 @@ jobs:
   lean:
     if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
-      UPSTREAM: '8d8f24d10edc9ed1481561088dfa70b8d41456f0'
+      UPSTREAM: 'ab515145d164e591adabfa5a3db18cf1c37cdd02'
     steps:
       - name: Fetch pinned research and project
         run: |
@@ -24,6 +24,9 @@ jobs:
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
           (cd source && sha256sum -c matching-research/SHA256SUMS)
           cp source/matching-research/*.lean project/lean/PEqualNP/
+          test ! -e project/lean/PEqualNP/Outside/L_lib_2389.lean
+          cp source/matching-research/L_lib_2389.lean.txt project/lean/PEqualNP/Outside/L_lib_2389.lean
+          cp source/matching-research/statement.txt project/original-statement.txt
       - name: Install the repository's Lean toolchain
         working-directory: project/lean
         run: |
@@ -48,3 +51,20 @@ jobs:
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
           timeout 540 lake build PEqualNP.Co2389Lower
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_lib_2389.lean original-statement.txt check
+      - name: Extract Lean source diagnostics if the checker fails
+        if: failure()
+        working-directory: project/lean
+        timeout-minutes: 3
+        run: |
+          set +e
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv             --reuid="$(id -u)" --regid="$(id -g)" --clear-groups             env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2             timeout 120 lake build +PEqualNP.Outside.L_lib_2389 > "$RUNNER_TEMP/proof-diagnostics.log" 2>&1
+          grep -n -A 10 '^error: ' "$RUNNER_TEMP/proof-diagnostics.log" | tail -140

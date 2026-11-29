@@ -65,7 +65,10 @@ theorem general {n t : Nat} (E : Board (Fin n)) (he : E.card = n+t)
   let B := norm s E
   let F := B \ diag
   have hF : F.card = t := by
-    have hn : B.card = n+t := by simpa [B, norm] using he
+    have hn : B.card = n+t := by
+      change (E.map (Co2389Board.col s).toEmbedding).card = n+t
+      rw [Finset.card_map]
+      exact he
     have hb := Finset.card_sdiff_of_subset hd
     change F.card = B.card - (diag : Board (Fin n)).card at hb
     rw [hn, card_diag] at hb
