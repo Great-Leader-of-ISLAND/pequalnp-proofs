@@ -22,7 +22,7 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          (cd source && sha256sum -c pin-research/SHA256SUMS)
+          (cd source/pin-research && sha256sum -c SHA256SUMS)
           cp source/pin-research/*.lean project/lean/PEqualNP/
       - name: Install the repository's Lean toolchain
         working-directory: project/lean
@@ -47,4 +47,4 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61200Chunks PEqualNP.Co61200Count PEqualNP.Co61200Windows PEqualNP.Co61200Flip
+          timeout 540 lake build PEqualNP.Co61200Chunks PEqualNP.Co61200Count PEqualNP.Co61200Windows PEqualNP.Co61200Flip PEqualNP.Co61200Lower

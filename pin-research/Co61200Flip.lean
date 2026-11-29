@@ -123,10 +123,10 @@ private theorem component_degree {c m q : ℕ} (view : Fin m → Finset (Fin c))
   change N.card ≤ V.card
   apply Finset.card_le_card_of_injective (f := place)
   intro y z eq
-  have time : ticket y = ticket z := congrArg Subtype.val eq
+  have ticket_eq : ticket y = ticket z := congrArg Subtype.val eq
   have colors : f y.val.val = f z.val.val := other_unique
     (edge y).2.1 (edge y).2.2.1 (edge z).2.2.1 (diff y) (diff z)
-  exact Subtype.ext (Subtype.ext (leg (ticket y) (hy y) (time.symm ▸ hy z) colors))
+  exact Subtype.ext (Subtype.ext (leg (ticket y) (hy y) (by simpa only [ticket_eq] using hy z) colors))
 
 private theorem max_two_ends {X : Type*} [Fintype X] (H : SimpleGraph X) [DecidableRel H.Adj]
     (connected : H.Connected) (ends : Finset X)
