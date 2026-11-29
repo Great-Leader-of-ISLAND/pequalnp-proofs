@@ -1,5 +1,7 @@
 import PEqualNP.Defs
 
+namespace PEqualNP.Outside.L_meta_61299_aux
+
 namespace CoSideFiveHelpers
 
 abbrev Gate (τ : Type*) := Set τ × Set τ × Bool
@@ -101,11 +103,9 @@ end CoSideFiveFrontier
 
 namespace CoSideFiveCodes
 
-def codeLe {n : Nat} (a b : Fin n → Bool) : Prop :=
+abbrev codeLe {n : Nat} (a b : Fin n → Bool) : Prop :=
   ∀ i, a i = true → b i = true
 
-instance {n : Nat} (a b : Fin n → Bool) : Decidable (codeLe a b) :=
-  inferInstanceAs (Decidable (∀ i, a i = true → b i = true))
 
 private def incomparable (v : Fin 3 → Bool) : Finset (Fin 3 → Bool) :=
   Finset.univ.filter fun w => ¬ codeLe w v ∧ ¬ codeLe v w
@@ -268,6 +268,9 @@ theorem target_needs (A : Finset Atom) (hside : ∀ z ∈ A, z ∈ CoSideFiveHel
 
 end CoSideFiveLower
 
+end PEqualNP.Outside.L_meta_61299_aux
+
+open PEqualNP.Outside.L_meta_61299_aux in
 theorem PEqualNP.Outside.L_meta_61299 :
   ¬ (∃ gs : List ((Set (Fin 5 × Fin 5)) × (Set (Fin 5 × Fin 5)) × Bool),
     gs.length ≤ 6 ∧
