@@ -1,0 +1,4 @@
+¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+  PEqualNP.MetaComplexity.FanInTwo C ∧ C.size ≤ 2 ∧
+  ∀ i j : Fin 6, C.eval (List.ofFn fun k : Fin 6 => decide (k = i ∨ k = j)) =
+    xor (decide (i = 0 ∨ j = 0)) (decide (i = 1 ∨ j = 1)))
