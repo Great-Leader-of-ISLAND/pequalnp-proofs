@@ -27,7 +27,7 @@ def occ {N T : ℕ} (word : Fin T → Fin N) (x : Fin N) : ℕ := (fiber word x)
 def blocks {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (x : Fin N) : Finset ℕ :=
   (fiber word x).image (fun i => i.val / l)
 
-def universe (T l : ℕ) : Finset ℕ :=
+def blockIndices (T l : ℕ) : Finset ℕ :=
   (univ : Finset (Fin T)).image (fun i => i.val / l)
 
 def positions (T l b : ℕ) : Finset (Fin T) :=
@@ -45,7 +45,7 @@ theorem mem_blocks {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (i : Fin T) :
   mem_image_of_mem _ (mem_filter.mpr ⟨mem_univ _,rfl⟩)
 
 theorem blocks_in {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (x : Fin N) :
-    blocks word l x ⊆ universe T l := by
+    blocks word l x ⊆ blockIndices T l := by
   intro b hb
   obtain ⟨i,_,rfl⟩ := mem_image.mp hb
   exact mem_image_of_mem _ (mem_univ i)

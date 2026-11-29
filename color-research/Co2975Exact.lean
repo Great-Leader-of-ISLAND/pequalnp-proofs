@@ -23,7 +23,7 @@ theorem certify (N p T : ℕ) (hN : 16*(p+1) ≤ N) (hT : T ≤ p*N)
   let w := extend readName
   let L := (univ : Finset (Fin N)).filter (fun x => occ w x ≤ 2*S)
   let E := blocks w len
-  let F := universe (T+N) len
+  let F := blockIndices (T+N) len
   have sumBound : (∑ x ∈ (univ : Finset (Fin N)), occ w x) ≤ S*(univ : Finset (Fin N)).card := by
     simpa only [occ_sum,Finset.card_univ,Fintype.card_fin] using readBound
   have half : N ≤ 2*L.card := by

@@ -29,7 +29,7 @@ def occ {N T : ℕ} (word : Fin T → Fin N) (x : Fin N) : ℕ := (fiber word x)
 def blocks {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (x : Fin N) : Finset ℕ :=
   (fiber word x).image (fun i => i.val / l)
 
-def universe (T l : ℕ) : Finset ℕ :=
+def blockIndices (T l : ℕ) : Finset ℕ :=
   (univ : Finset (Fin T)).image (fun i => i.val / l)
 
 def positions (T l b : ℕ) : Finset (Fin T) :=
@@ -47,7 +47,7 @@ theorem mem_blocks {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (i : Fin T) :
   mem_image_of_mem _ (mem_filter.mpr ⟨mem_univ _,rfl⟩)
 
 theorem blocks_in {N T : ℕ} (word : Fin T → Fin N) (l : ℕ) (x : Fin N) :
-    blocks word l x ⊆ universe T l := by
+    blocks word l x ⊆ blockIndices T l := by
   intro b hb
   obtain ⟨i,_,rfl⟩ := mem_image.mp hb
   exact mem_image_of_mem _ (mem_univ i)
@@ -344,7 +344,7 @@ theorem certify (N p T : ℕ) (hN : 16*(p+1) ≤ N) (hT : T ≤ p*N)
   let w := extend readName
   let L := (univ : Finset (Fin N)).filter (fun x => occ w x ≤ 2*S)
   let E := blocks w len
-  let F := universe (T+N) len
+  let F := blockIndices (T+N) len
   have sumBound : (∑ x ∈ (univ : Finset (Fin N)), occ w x) ≤ S*(univ : Finset (Fin N)).card := by
     simpa only [occ_sum,Finset.card_univ,Fintype.card_fin] using readBound
   have half : N ≤ 2*L.card := by
