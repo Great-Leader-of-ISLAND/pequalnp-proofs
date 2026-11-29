@@ -68,6 +68,45 @@ theorem size_and_reuse (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
   have c := distinct_budget M valid form
   omega
 
+theorem one_repeat (xs : List ℕ) (gap : xs.length = xs.toFinset.card + 1) :
+    ∃ w, xs.count w = 2 ∧ ∀ v, v ≠ w → xs.count v ≤ 1 := by
+  have redundant : ¬ xs.Nodup := by
+    intro h
+    have eq := List.toFinset_card_of_nodup h
+    omega
+  have existsRepeat : ∃ w, 1 < xs.count w := by
+    by_contra h
+    push_neg at h
+    exact redundant (List.nodup_iff_count_le_one.mpr h)
+  obtain ⟨w, twice⟩ := existsRepeat
+  have hw : w ∈ xs := List.count_pos_iff.mp (by omega)
+  have erased : (xs.erase w).toFinset = xs.toFinset := by
+    ext v
+    simp only [List.mem_toFinset]
+    by_cases same : v = w
+    · subst v
+      have stays : w ∈ xs.erase w := List.count_pos_iff.mp (by
+        rw [List.count_erase_self]
+        omega)
+      exact iff_of_true stays hw
+    · exact List.mem_erase_of_ne same
+  have len : (xs.erase w).length = (xs.erase w).toFinset.card := by
+    rw [List.length_erase_of_mem hw, erased, gap]
+    omega
+  have clean : (xs.erase w).Nodup := by
+    change (↑(xs.erase w) : Multiset ℕ).Nodup
+    apply Multiset.toFinset_card_eq_card_iff_nodup.mp
+    exact len.symm
+  have small := List.nodup_iff_count_le_one.mp clean
+  refine ⟨w, ?_, ?_⟩
+  · have bound := small w
+    rw [List.count_erase_self] at bound
+    omega
+  · intro v different
+    have bound := small v
+    rwa [List.count_erase_of_ne different] at bound
+
+#print axioms one_repeat
 #print axioms used_wires
 #print axioms size_and_reuse
 end Co61003Cone

@@ -12,6 +12,10 @@ def step (M : Model) (a b : ℕ × Bool) : Prop :=
 
 abbrev path (M : Model) := Relation.ReflTransGen (step M)
 
+def changedStep (M : Model) (a b : ℕ) (src dst : ℕ × Bool) : Prop :=
+  step M src dst ∧ observed M src.1 a ≠ observed M src.1 b ∧
+    observed M dst.1 a ≠ observed M dst.1 b
+
 private theorem input_change (op : ℕ) (bound : op < 4) (notConst : op ≠ 2)
     (a₁ a₂ b₁ b₂ : Bool) (diff : gfun op a₁ a₂ ≠ gfun op b₁ b₂) :
     (a₁ ≠ b₁ ∧ gfun op a₁ a₂ = sign op a₁) ∨
@@ -24,7 +28,7 @@ theorem change_path (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
     ∀ w, (w ∈ raws M ∨ (10 ≤ w ∧ w - 10 ∈ live M)) →
     observed M w a ≠ observed M w b →
     ∃ v ∈ raws M, a.testBit v ≠ b.testBit v ∧
-      path M (v, a.testBit v) (w, observed M w a) := by
+      Relation.ReflTransGen (changedStep M a b) (v, a.testBit v) (w, observed M w a) := by
   intro w
   induction w using Nat.strong_induction_on with
   | _ w ih =>
@@ -44,7 +48,7 @@ theorem change_path (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
           (different : M.sv 10 j x a ≠ M.sv 10 j x b)
           (value_eq : observed M w a = sign (M.op j) (M.sv 10 j x a)) :
           ∃ v ∈ raws M, a.testBit v ≠ b.testBit v ∧
-            path M (v, a.testBit v) (w, observed M w a) := by
+            Relation.ReflTransGen (changedStep M a b) (v, a.testBit v) (w, observed M w a) := by
         have read := reads_previous M valid form active hx
         rw [observed_source M read.1, observed_source M read.1] at different
         rw [observed_source M read.1] at value_eq
@@ -54,7 +58,8 @@ theorem change_path (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
               (List.mem_flatMap.mpr ⟨j, active, hx⟩), low⟩)
           · exact Or.inr ⟨by omega, read.2 (by omega)⟩
         obtain ⟨v, raw, flipped, route⟩ := ih x (by omega) used different
-        exact ⟨v, raw, flipped, route.tail ⟨j, active, hx, equal, value_eq⟩⟩
+        exact ⟨v, raw, flipped,
+          route.tail ⟨⟨j, active, hx, equal, value_eq⟩, different, diff⟩⟩
       rw [output a ha, output b hb] at diff
       rcases input_change (M.op j) (valid.op_lt j bound) opSound _ _ _ _ diff with first | second
       · apply fromInput (M.s1 j) (by by_cases h : M.op j = 3 <;> simp [inputs, h]) first.1
@@ -93,6 +98,65 @@ theorem unique_sign (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
   · rcases path_increases M valid form route with eq | less
     · exact eq.symm
     · omega
+
+private theorem two_users (gates : List ℕ) (read : ℕ → List ℕ)
+    (x i j : ℕ) (different : i ≠ j) (hi : i ∈ gates) (hj : j ∈ gates)
+    (ri : x ∈ read i) (rj : x ∈ read j) : 2 ≤ (gates.flatMap read).count x := by
+  induction gates with
+  | nil => simp at hi
+  | cons k rest ih =>
+    simp only [List.mem_cons] at hi hj
+    simp only [List.flatMap_cons, List.count_append]
+    rcases hi with rfl | hi <;> rcases hj with rfl | hj
+    · contradiction
+    · have a := List.one_le_count_iff.mpr ri
+      have b := List.one_le_count_iff.mpr (List.mem_flatMap.mpr ⟨j, hj, rj⟩)
+      omega
+    · have a := List.one_le_count_iff.mpr rj
+      have b := List.one_le_count_iff.mpr (List.mem_flatMap.mpr ⟨i, hi, ri⟩)
+      omega
+    · have := ih hi hj
+      omega
+
+theorem unique_step (M : Model) {a b c : ℕ × Bool}
+    (atMostOne : (uses M).count a.1 ≤ 1) (left : step M a b) (right : step M a c) :
+    b = c := by
+  obtain ⟨i, hi, pi, headB, signB⟩ := left
+  obtain ⟨j, hj, pj, headC, signC⟩ := right
+  have same : i = j := by
+    by_contra different
+    have := two_users (live M) (inputs M) a.1 i j different hi hj pi pj
+    exact (not_le_of_gt (show 1 < (uses M).count a.1 by exact this)) atMostOne
+  subst j
+  exact Prod.ext (headB.trans headC.symm) (signB.trans signC.symm)
+
+theorem same_sign_before (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
+    (form : NF 10 7 M) {a b : ℕ × Bool} (walk : path M a b)
+    (noFlip : ∀ j ∈ live M, 10 + j ≤ b.1 → M.op j ≠ 3) : a.2 = b.2 := by
+  induction walk with
+  | refl => rfl
+  | tail prior next ih =>
+    have order := step_increases M valid form next
+    obtain ⟨j, liveGate, _, dst, nextSign⟩ := next
+    have gateBound : 10 + j ≤ b.1 := by omega
+    have stable := ih (fun p used bound => noFlip p used (bound.trans order.le))
+    rw [sign, if_neg (noFlip j liveGate gateBound)] at nextSign
+    exact stable.trans nextSign.symm
+
+def stopAt (M : Model) (w : ℕ) (a b : ℕ × Bool) : Prop :=
+  a.1 ≠ w ∧ step M a b
+
+theorem split_path (M : Model) (w : ℕ) {a b : ℕ × Bool} (walk : path M a b) :
+    Relation.ReflTransGen (stopAt M w) a b ∨
+    ∃ t, t.1 = w ∧ Relation.ReflTransGen (stopAt M w) a t ∧ path M t b := by
+  induction walk with
+  | refl => exact Or.inl .refl
+  | @tail p q earlier next ih =>
+    rcases ih with before | ⟨t, atWire, before, after⟩
+    · by_cases atWire : p.1 = w
+      · exact Or.inr ⟨p, atWire, before, Relation.ReflTransGen.single next⟩
+      · exact Or.inl (before.tail ⟨atWire, next⟩)
+    · exact Or.inr ⟨t, atWire, before, after.tail next⟩
 
 #print axioms change_path
 #print axioms unique_sign
