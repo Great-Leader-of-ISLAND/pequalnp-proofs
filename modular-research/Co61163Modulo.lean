@@ -4,12 +4,14 @@ namespace Co61163Modulo
 
 open Co61155Model Co61155Cut Co61155Factor Co61155Probe
 
+def cleanBoard {n : ℕ} (D : Board n) : Board n := Finset.univ \ D
+
 private theorem sum_modEq {α : Type*} [DecidableEq α] (M : ℕ)
     (S : Finset α) (f g : α → ℕ) :
     (∀ a ∈ S, Nat.ModEq M (f a) (g a)) →
       Nat.ModEq M (∑ a ∈ S, f a) (∑ a ∈ S, g a) := by
   induction S using Finset.induction_on with
-  | empty => intro _; simp
+  | empty => intro _; simp only [Finset.sum_empty]; exact Nat.ModEq.refl _
   | @insert a S ha ih =>
     intro each
     rw [Finset.sum_insert ha, Finset.sum_insert ha]

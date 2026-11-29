@@ -54,8 +54,6 @@ def liftPair (n t : ℕ) : Fin n × Fin n ↪ Fin (n+t) × Fin (n+t) :=
 def allowed {n : ℕ} (t : ℕ) (D : Board n) : Board (n+t) :=
   (head n t ×ˢ head n t) \ D.map (liftPair n t)
 
-def cleanBoard {n : ℕ} (D : Board n) : Board n := Finset.univ \ D
-
 private theorem no_forbidden {n t : ℕ} (D : Board n) (i j : Fin (n+t)) :
     (i,j) ∉ D.map (liftPair n t) ↔ ∀ a ∈ D, i.val ≠ a.1.val ∨ j.val ≠ a.2.val := by
   classical
