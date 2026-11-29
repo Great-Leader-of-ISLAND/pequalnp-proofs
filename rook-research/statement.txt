@@ -1,0 +1,10 @@
+letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+let I := Fin 4
+let B := Finset (I × I)
+let rook := fun (D : B) => ∀ a ∈ D, ∀ b ∈ D, a.1 = b.1 ∨ a.2 = b.2 → a = b
+let cnt := fun (D : B) (z : I × I) => (Finset.univ.filter
+  (fun π : Equiv.Perm I => π z.1 = z.2 ∧ ∀ a ∈ D, a.1 ≠ z.1 → π a.1 ≠ a.2)).card
+∀ ask : List Nat → I × I,
+  let transcript := fun (D : B) =>
+    ((fun h : List Nat => cnt D (ask h) :: h)^[6]) []
+  ∃ D E : B, rook D ∧ rook E ∧ D ≠ E ∧ transcript D = transcript E

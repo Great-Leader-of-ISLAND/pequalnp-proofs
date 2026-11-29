@@ -1,0 +1,62 @@
+name: Verify rook adversary certificate
+on:
+  push:
+    branches: [co-2859-rook-20261129]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: '2'
+      UPSTREAM: 'e3eadcccee9fa39ecd34c4810461cd597aa36a94'
+    steps:
+      - name: Fetch pinned research and project
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
+          (cd source && sha256sum -c rook-research/SHA256SUMS)
+          cp source/rook-research/*.lean project/lean/PEqualNP/
+          test ! -e project/lean/PEqualNP/Outside/L_lib_2859.lean
+          cp source/rook-research/registered.lean.txt project/lean/PEqualNP/Outside/L_lib_2859.lean
+          cp source/rook-research/statement.txt project/original-statement.txt
+      - name: Install the repository's Lean toolchain
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore Mathlib
+        working-directory: project/lean
+        timeout-minutes: 10
+        run: |
+          lean --version
+          lake exe cache get
+      - name: Compile rook adversary certificate
+        working-directory: project/lean
+        timeout-minutes: 10
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 540 lake build PEqualNP.Co2859Exact
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_lib_2859.lean original-statement.txt check
