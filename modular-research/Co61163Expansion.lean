@@ -59,7 +59,14 @@ theorem expansion {n : ℕ} (D : Board n) {A B : Shore n} (same : A.card = B.car
           (@Finset.filter _ (fun e => S ⊆ bad e) d W) = extensions D S A B := by
         ext e
         simp only [mem_filter,W,mem_univ,true_and,mem_extensions,bad]
-      simpa only [agree] using Co61163IE.card_clean_eq_inclusion_exclusion W bad
+      let clean := W.filter (fun e => bad e = ∅)
+      have agreeClean (d : DecidablePred (fun e => bad e = ∅)) :
+          (@Finset.filter _ (fun e => bad e = ∅) d W) = clean := by
+        ext e
+        simp only [clean,mem_filter]
+      have basic := Co61163IE.card_clean_eq_inclusion_exclusion W bad
+      rw [agreeClean] at basic ⊢
+      simpa only [agree] using basic
     _ = _ := by
       rw [indices,Finset.sum_product]
       exact Co61163Grouping.group_ie A B D (fun S => (extensions D S A B).card)

@@ -14,6 +14,7 @@ noncomputable def extensions {n : ℕ} (D S : Board n) (A B : Shore n) :
   classical
   simp [extensions]
 
+-- The two permutation counts below adapt PEqualNP/Gct/Helpers/PermCount.lean.
 private theorem card_perm_fix {α : Type*} [Fintype α] [DecidableEq α] (s : Finset α) :
     (univ.filter (fun σ : Equiv.Perm α => ∀ x ∈ s, σ x = x)).card =
       (Fintype.card α - s.card).factorial := by
