@@ -68,11 +68,11 @@ private theorem chain_path {n k : Nat} (hk : k ≤ n) (E : Board (Fin n))
     have eq : Fin.castLE hk i = (⟨0, lt_of_lt_of_le hj hk⟩ : Fin n) := Fin.ext (by
       change i.val = 0
       omega)
-    rw [← eq]
+    rw [← eq] <;> exact .refl
   | succ j ih =>
     by_cases eq : i.val = j+1
     · have e : Fin.castLE hk i = (⟨j+1, lt_of_lt_of_le hj hk⟩ : Fin n) := Fin.ext eq
-      rw [← e]
+      rw [← e] <;> exact .refl
     · have earlier : i.val ≤ j := by omega
       have hj' : j < k := by omega
       refine (ih hj' earlier).tail ?_
@@ -88,7 +88,8 @@ private theorem only_id {n : Nat} (F : Board (Fin n)) (up : F ⊆ forward n)
     · exact le_of_lt ((mem_forward _).mp (up h₂))
   ext i
   apply Fin.ext
-  apply le_antisymm _ (monotone i)
+  change (p i).val = i.val
+  refine le_antisymm ?_ (monotone i)
   by_contra hn
   have less : i.val < (p i).val := Nat.lt_of_not_ge hn
   have absurd : (∑ j : Fin n, j.val) < ∑ j : Fin n, (p j).val :=

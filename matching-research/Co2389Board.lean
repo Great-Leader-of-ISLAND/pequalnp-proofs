@@ -13,8 +13,12 @@ noncomputable def matchings (E : Board V) : Finset (Equiv.Perm V) :=
   Finset.univ.filter (Valid E)
 
 noncomputable def gains (E : Board V) : Board V :=
-  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
-  Finset.univ.filter (fun z => z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card)
+  let pred : V × V → Prop := fun z => z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card
+  @Finset.filter _ pred (fun z => Classical.propDecidable (pred z)) Finset.univ
+
+theorem mem_gains_count (E : Board V) (z : V × V) :
+    z ∈ gains E ↔ z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card := by
+  simp only [gains, Finset.mem_filter, Finset.mem_univ, true_and]
 
 @[simp] theorem mem_matches (E : Board V) (p : Equiv.Perm V) :
     p ∈ matchings E ↔ Valid E p := by simp [matchings]
@@ -28,9 +32,7 @@ theorem mem_gains (E : Board V) (z : V × V) :
   classical
   have sub : matchings E ⊆ matchings (insert z E) := fun _ h =>
     (mem_matches _ _).mpr (valid_insert E z _ ((mem_matches _ _).mp h))
-  have hfilter : z ∈ gains E ↔ z ∉ E ∧ (matchings E).card < (matchings (insert z E)).card := by
-    simp [gains]
-  rw [hfilter]
+  rw [mem_gains_count]
   constructor
   · rintro ⟨hz, hc⟩
     obtain ⟨p,hp,hn⟩ := Finset.exists_mem_notMem_of_card_lt_card hc
@@ -81,7 +83,7 @@ theorem gains_norm_card (s : Equiv.Perm V) (E : Board V) :
   have hi : (matchings (insert z E)).card = (matchings (insert (col s z) (norm s E))).card := by
     rw [← norm_insert]
     exact matches_norm_card s _
-  simp only [gains, Finset.mem_filter, Finset.mem_univ, true_and, mem_norm]
+  simp only [mem_gains_count, mem_norm]
   rw [← he, ← hi]
 
 def diag : Board V := Finset.univ.map ⟨fun i => (i,i), fun _ _ h => congrArg Prod.fst h⟩

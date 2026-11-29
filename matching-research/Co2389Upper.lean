@@ -67,7 +67,7 @@ theorem general {n t : Nat} (E : Board (Fin n)) (he : E.card = n+t)
   have hF : F.card = t := by
     have hn : B.card = n+t := by simpa [B, norm] using he
     have hb := Finset.card_sdiff_of_subset hd
-    change F.card = B.card - diag.card at hb
+    change F.card = B.card - (diag : Board (Fin n)).card at hb
     rw [hn, card_diag] at hb
     simpa using hb
   have hpath (z : Fin n × Fin n) (hz : z ∈ gains B) : TransGen (Co2389Count.arc F) z.2 z.1 := by
