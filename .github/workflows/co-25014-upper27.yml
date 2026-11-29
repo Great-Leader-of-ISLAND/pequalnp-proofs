@@ -1,0 +1,55 @@
+name: Verify the archived 25014 27-gate bound
+on:
+  push:
+    branches: [co-25014-upper27-control-20261129]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LEAN_NUM_THREADS: '2'
+      UPSTREAM: 'd351c464430ffd2359dd7a1f55aaef7c3c8d6f70'
+      PROOF_SHA: '817b1ec5c6376890de2e569c56da3a44895210e4469d7668e7c5f6af396c358c'
+      STATEMENT_SHA: '4e245b5ac00168570faad56e6c9910a8f1183a8a65c74704e05a01e7717166d8'
+    steps:
+      - name: Fetch exact witness and upstream revision
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
+          echo "$PROOF_SHA  source/research/Co25014Upper.lean" | sha256sum -c -
+          echo "$STATEMENT_SHA  source/research/statement.txt" | sha256sum -c -
+          cp source/research/Co25014Upper.lean project/lean/PEqualNP/Outside/
+          cp source/research/statement.txt project/control-statement.txt
+      - name: Install the pinned Lean toolchain
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore the Mathlib cache
+        working-directory: project/lean
+        timeout-minutes: 12
+        run: |
+          lean --version
+          lake exe cache get
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
+        run: >
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/Co25014Upper.lean control-statement.txt check
