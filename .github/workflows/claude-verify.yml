@@ -1,0 +1,93 @@
+name: Validate exact outside proof
+on:
+  push:
+    branches: [claude-p3-verify-1, 'co-verify-**']
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Fetch candidate and pinned upstream
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          base=$(jq -er '.base | select(test("^[0-9a-f]{40}$"))' source/research/verification.json)
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$base"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$base"
+      - name: Run original source format guards
+        run: |
+          set -euo pipefail
+          mkdir control
+          meta=source/research/verification.json
+          unit=$(jq -er '.gap | select(test("^L-[a-z0-9]+(-[a-z0-9]+)*$"))' "$meta")
+          kind=$(jq -er '.kind | select(. == "check" or . == "refute")' "$meta")
+          file=$(jq -er '.file | select(test("^lean/PEqualNP/Outside/[LV]_[A-Za-z0-9_]+\\.lean$"))' "$meta")
+          candidate="source/research/$(basename "$file")"
+          script=project/.github/scripts/outside-guard.mjs
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
+          test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
+          curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
+            "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json
+          guard() {
+            local out
+            out=$(node "$script" "$@") || { printf '%s\n' "$out"; return 1; }
+            printf '%s\n' "$out"
+            test "$(printf '%s\n' "$out" | tail -n 1)" = "GUARD OK: $1"
+          }
+          guard gap control/gap.json "$unit" "$file" control "$kind"
+          test "$(cat control/gap.kind)" = "$kind"
+          guard imports "$candidate" control/imports.json "$file" "$kind"
+          guard closure project control/imports.json "$file" control "$kind"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          test ! -e "project/$file"
+          cp "$candidate" "project/$file"
+      - name: Install pinned Lean
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore pinned Mathlib
+        working-directory: project/lean
+        timeout-minutes: 15
+        run: lake exe cache get
+      - name: Run original exact-statement checker
+        working-directory: project
+        run: |
+          set -euo pipefail
+          meta=../source/research/verification.json
+          file=$(jq -er .file "$meta")
+          kind=$(cat ../control/gap.kind)
+          outside=$(wc -l < ../control/outside-imports.txt)
+          minutes=$((20 + 4 * outside))
+          if (( minutes > 45 )); then minutes=45; fi
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+            env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 \
+            timeout -k 30 "$((60 * minutes + 60))" node tools/check-lean.mjs "$file" ../control/statement.txt "$kind" \
+            | tee ../control/checker.out
+      - name: Publish preflight receipt
+        run: |
+          set -euo pipefail
+          meta=source/research/verification.json
+          file=$(jq -er .file "$meta")
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          cmp "source/research/$(basename "$file")" "project/$file"
+          test "$(digest "project/$file")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          git -C project diff --exit-code HEAD --
+          python3 -I source/research/outside-proof.py publish-result "$meta" control/checker.out control/outside-imports.txt

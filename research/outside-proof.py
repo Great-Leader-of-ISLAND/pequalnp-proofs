@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Assemble an outside proof and enforce format and exact-statement verification."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+REPO = 'open-goat/pequalnp-proofs'
+FORK = 'Great-Leader-of-ISLAND/pequalnp-proofs'
+ROW_URL = 'https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap='
+WORKFLOW = '.github/workflows/claude-verify.yml'
+TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
+AUTHORITY = '.github/workflows/authoritative.yml'
+# Reaudit its required calls and the shared workflow before accepting a new upstream revision.
+REVIEWED_AUTHORITY_SHA256 = 'b4f37bf1c3f57ad66a53deb48ac170e349c073fd0199898432df5bd15ba782bf'
+RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
+
+
+def fetch(url):
+    return subprocess.check_output([
+        'curl', '-fsS', '--proto', '=https', '--max-redirs', '0', '--max-time', '12',
+        '--retry', '2', '--retry-delay', '3', '--retry-max-time', '20',
+        '--max-filesize', '1000000', url,
+    ], timeout=35)
+
+
+def run_guard(script, mode, *args):
+    result = subprocess.run(['node', str(script), mode, *map(str, args)],
+                            stdout=subprocess.PIPE, text=True, timeout=20, check=False)
+    print(result.stdout, end='', flush=True)
+    if result.returncode or result.stdout.splitlines()[-1:] != [f'GUARD OK: {mode}']:
+        raise SystemExit(f'Official {mode} preflight did not pass.')
+
+
+def gh_json(endpoint):
+    return json.loads(subprocess.check_output(['gh', 'api', endpoint], timeout=25))
+
+
+def raw_file(repo, commit, path):
+    return fetch(f'https://raw.githubusercontent.com/{repo}/{commit}/{path}')
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def prospective_pr(script, directory, head, author, files, tree):
+    # The destination and open state describe the proposed PR. Files and tree come from GitHub.
+    draft = {'state': 'open', 'base': {'repo': {'full_name': REPO}, 'ref': 'main'},
+             'head': {'sha': head}, 'user': {'login': author}, 'changed_files': len(files)}
+    inputs = [directory / (name + '.json') for name in ('prospective-pr', 'files', 'tree')]
+    for path, value in zip(inputs, (draft, files, tree)):
+        path.write_text(json.dumps(value))
+    run_guard(script, 'pr', *inputs, REPO, 'main', directory)
+    return {key: (directory / f'pr.{key}').read_text().strip() for key in ('file', 'head', 'blob')}
+
+
+def compared_files(changes, head):
+    commits = changes.get('commits', [])
+    files = changes.get('files')
+    if (changes.get('status') not in ('ahead', 'diverged') or not commits
+            or len(commits) != changes.get('total_commits') or commits[-1]['sha'] != head
+            or not isinstance(files, list)):
+        raise SystemExit('GitHub did not return the complete proposed PR comparison.')
+    return files
+
+
+def checker_manifest(output, module, kind, digest):
+    lines = output.splitlines()
+    accepted = f'ACCEPTED ({kind}): {module};'
+    records = [line[len('MANIFEST '):] for line in lines if line.startswith('MANIFEST ')]
+    if not lines or not lines[-1].startswith(accepted) or len(records) != 1:
+        raise SystemExit('The original checker did not give a final acceptance and one manifest.')
+    if kind == 'reduce' or any(line.startswith('CHILD') for line in lines):
+        raise SystemExit('This submission path is for direct proofs, refutations and value files.')
+    record = json.loads(records[0])
+    targets = [item.get('sha256') for item in record.get('rests_on', []) if item.get('module') == module]
+    if targets != [digest]:
+        raise SystemExit('The checker manifest does not bind the accepted exact proof bytes.')
+    return record
+
+
+def bind_evidence(live, observed):
+    for key in ('gap', 'file', 'kind', 'sha256', 'authority_sha256', 'guard_sha256',
+                'statement_sha256', 'imports_sha256'):
+        if key not in live or live[key] != observed.get(key):
+            raise SystemExit(f'The verification belongs to different input: {key}.')
+    if observed.get('guards') != ['gap', 'imports', 'closure']:
+        raise SystemExit('Full upstream source-format checks are missing from the verifier receipt.')
+    if not isinstance(observed.get('outside_imports'), list):
+        raise SystemExit('The verifier receipt has no outside dependency list.')
+
+
+def trusted_signature(commit, outside):
+    def tree(oid):
+        result = gh_json(f'repos/{REPO}/git/trees/{oid}')
+        if result.get('truncated'):
+            raise SystemExit('GitHub returned an incomplete trusted tree.')
+        return {item['path']: (item['mode'], item['sha']) for item in result['tree']}
+
+    root = tree(commit)
+    lean = tree(root['lean'][1])
+    modules = tree(lean.pop('PEqualNP')[1])
+    outside_entry = modules.pop('Outside', None)
+    outside_tree = tree(outside_entry[1]) if outside else {}
+    dependencies = {}
+    for name in outside:
+        if not re.fullmatch(r'PEqualNP\.Outside\.[A-Za-z0-9_]+', name):
+            raise SystemExit('The receipt contains an invalid outside dependency.')
+        filename = name.rsplit('.', 1)[1] + '.lean'
+        dependencies[name] = outside_tree.get(filename)
+        if dependencies[name] is None:
+            raise SystemExit(f'The trusted outside dependency is missing: {name}.')
+    return root['tools'], lean, modules, dependencies
+
+
+def require_run(run_id, live, file):
+    if not re.fullmatch(r'[1-9][0-9]*', run_id):
+        raise SystemExit('Use the numeric ID of the completed fork check.')
+    run = gh_json(f'repos/{FORK}/actions/runs/{run_id}')
+    if (run.get('event'), run.get('status'), run.get('conclusion'), run.get('path')) != ('push', 'completed', 'success', WORKFLOW):
+        raise SystemExit('The shared exact-statement verification workflow has not succeeded.')
+    head = run['head_sha']
+    if not re.fullmatch(r'[0-9a-f]{40}', head):
+        raise SystemExit('The verification run has no immutable head.')
+    for path, local in ((WORKFLOW, TEMPLATE), ('research/outside-proof.py', Path(__file__))):
+        if raw_file(FORK, head, path) != local.read_bytes():
+            raise SystemExit(f'The verification run did not use the current shared verifier: {path}.')
+    if raw_file(FORK, head, 'research/' + Path(live['file']).name) != file.read_bytes():
+        raise SystemExit('The fork run did not validate these exact source bytes.')
+    metadata = json.loads(raw_file(FORK, head, 'research/verification.json'))
+    output = subprocess.check_output(['gh', 'run', 'view', run_id, '-R', FORK, '--log'], text=True, timeout=30)
+    prefix = re.compile(r'^lean\tPublish preflight receipt\t[^\t ]+ ' + re.escape(RECEIPT_MARKER))
+    lines = [prefix.sub('', line) for line in output.splitlines() if prefix.match(line)]
+    if len(lines) != 1:
+        raise SystemExit('The successful fork run has no unique completed preflight receipt.')
+    observed = json.loads(lines[0])
+    bind_evidence(metadata, observed)
+    bind_evidence(live, observed)
+    if metadata.get('base') != observed.get('base') or not re.fullmatch(r'[0-9a-f]{40}', observed.get('base', '')):
+        raise SystemExit('The fork run did not validate the recorded upstream commit.')
+    if live['base'] != observed['base']:
+        outside = observed['outside_imports']
+        if trusted_signature(live['base'], outside) != trusted_signature(observed['base'], outside):
+            raise SystemExit('Trusted sources changed after Lean validation. Verify again on the current main.')
+    print(f'Full official source guard and exact-statement Lean check verified in run {run_id}.', flush=True)
+
+
+def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
+    if upstream is None:
+        upstream = subprocess.check_output(['gh', 'api', f'repos/{REPO}/commits/main', '--jq', '.sha'],
+                                           text=True, timeout=15).strip()
+    if not re.fullmatch(r'[0-9a-f]{40}', upstream):
+        raise SystemExit('Use a full upstream commit ID.')
+    authority_sha = sha256(raw_file(REPO, upstream, AUTHORITY))
+    if authority_sha != REVIEWED_AUTHORITY_SHA256:
+        raise SystemExit(f'Upstream authoritative.yml changed at {upstream}. '
+                         'Review its required calls before using the shared verifier.')
+    guard = raw_file(REPO, upstream, '.github/scripts/outside-guard.mjs')
+    try:
+        row = fetch(ROW_URL + unit)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        raise SystemExit(f'Could not read the official desk row for {unit}; preflight stopped.') from None
+    content = proof.read_bytes()
+    with TemporaryDirectory(prefix='pnp-outside-preflight-') as work:
+        directory = Path(work)
+        script = directory / 'outside-guard.mjs'
+        gap = directory / 'gap.json'
+        frozen = directory / proof.name
+        script.write_bytes(guard)
+        gap.write_bytes(row)
+        frozen.write_bytes(content)
+        staged = {}
+        if pr_head:
+            if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
+                raise SystemExit('Use the full immutable prospective head.')
+            changes = gh_json(f'repos/{FORK}/compare/{upstream}...{pr_head}')
+            files = compared_files(changes, pr_head)
+            tree = gh_json(f'repos/{FORK}/git/trees/{pr_head}?recursive=1')
+            author = gh_json('user')['login']
+            staged = prospective_pr(script, directory, pr_head, author, files, tree)
+            blob = hashlib.sha1(f'blob {len(content)}\0'.encode() + content).hexdigest()
+            if staged != {'file': filename, 'head': pr_head, 'blob': blob}:
+                raise SystemExit('The proposed PR does not contain the verified file and bytes.')
+        extra_kind = [requested_kind] if requested_kind else []
+        run_guard(script, 'gap', gap, unit, filename, directory, *extra_kind)
+        kind = (directory / 'gap.kind').read_text().strip()
+        run_guard(script, 'imports', frozen, directory / 'imports.json', filename, kind)
+        statement_sha = sha256((directory / 'statement.txt').read_bytes())
+        imports_sha = sha256((directory / 'imports.json').read_bytes())
+    if proof.read_bytes() != content:
+        raise SystemExit('Proof changed during the preflight.')
+    return {'gap': unit, 'kind': kind, 'base': upstream, 'file': filename,
+            'sha256': sha256(content), 'authority_sha256': authority_sha,
+            'guard_sha256': sha256(guard),
+            'statement_sha256': statement_sha, 'imports_sha256': imports_sha,
+            **({'prospective_pr': staged} if staged else {})}
+
+
+def publish_result(metadata_file, checker_output, outside_imports):
+    metadata = json.loads(metadata_file.read_text())
+    module = metadata['file'][len('lean/'):-len('.lean')].replace('/', '.')
+    checker_manifest(checker_output.read_text(), module, metadata['kind'], metadata['sha256'])
+    result = dict(metadata, guards=['gap', 'imports', 'closure'],
+                  outside_imports=outside_imports.read_text().splitlines())
+    print(RECEIPT_MARKER + json.dumps(result, separators=(',', ':')))
+
+
+def assemble(module, source, output):
+    """Wrap an unscoped scratch draft while preserving its closing theorem verbatim."""
+    if source.resolve() == output.resolve():
+        raise SystemExit('Keep the scratch draft separate from the official file.')
+    aux = module + '_aux'
+    code = source.read_text()
+    imports = re.match(r'(?:import [^\s]+\n)+', code)
+    theorem = re.search(r'^theorem ' + re.escape(module) + r'(?=[ \t:])', code, re.MULTILINE)
+    if not imports or not theorem or imports.end() > theorem.start():
+        raise SystemExit('The draft needs plain imports and the final fully qualified theorem.')
+    helpers = code[imports.end():theorem.start()].strip()
+    statement_and_proof = code[theorem.start():]
+    if re.search(r'^namespace PEqualNP\.Outside\.', helpers, re.MULTILINE):
+        raise SystemExit('Pass an unscoped draft, or preflight an already scoped candidate.')
+    block = f'\nnamespace {aux}\n\n{helpers}\n\nend {aux}\n\nopen {aux} in\n' if helpers else '\n'
+    output.write_text(imports.group() + block + statement_and_proof)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) == 5 and sys.argv[1] == 'publish-result':
+        publish_result(*map(Path, sys.argv[2:]))
+        sys.exit(0)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('unit')
+    cli.add_argument('proof', type=Path)
+    cli.add_argument('--draft', type=Path, help='an unscoped scratch draft to assemble first')
+    cli.add_argument('--upstream', help='full trusted base repository commit; defaults to current main')
+    cli.add_argument('--file', help='official repository-relative filename for a value or reduction')
+    cli.add_argument('--kind', choices=['check', 'refute', 'reduce'])
+    cli.add_argument('--receipt', type=Path)
+    cli.add_argument('--verify-run', help='require the shared successful exact-statement fork workflow')
+    cli.add_argument('--pr-head', help='check the shape of an immutable one-file fork head against current main')
+    args = cli.parse_args()
+    if not re.fullmatch(r'L-[a-z][a-z0-9]*-[0-9]+', args.unit):
+        cli.error('expected a desk gap ID, such as L-meta-61299')
+    filename = args.file or f'lean/PEqualNP/Outside/{args.unit.replace("-", "_")}.lean'
+    if not re.fullmatch(r'lean/PEqualNP/Outside/[A-Za-z0-9_]+\.lean', filename):
+        cli.error('expected an official file under lean/PEqualNP/Outside')
+    module = filename[len('lean/'):-len('.lean')].replace('/', '.')
+    if args.draft:
+        if args.verify_run or args.pr_head:
+            cli.error('Generate the draft before checking a completed run or proposed commit.')
+        if args.draft.resolve() == args.proof.resolve():
+            cli.error('keep the scratch draft separate from the official file')
+        with TemporaryDirectory(prefix='pnp-assemble-', dir=args.proof.parent) as work:
+            candidate = Path(work) / args.proof.name
+            assemble(module, args.draft, candidate)
+            record = preflight(args.unit, filename, candidate, args.upstream, args.kind)
+            candidate.replace(args.proof)
+    else:
+        record = preflight(args.unit, filename, args.proof, args.upstream, args.kind, args.pr_head)
+    if args.verify_run:
+        require_run(args.verify_run, record, args.proof)
+    if args.receipt:
+        args.receipt.write_text(json.dumps(record) + '\n')
