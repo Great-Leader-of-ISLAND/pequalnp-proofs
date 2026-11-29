@@ -11,7 +11,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: '8ba71e2266771d11ec36d0050ff0a775742a3d81'
-      PROOF_SHA: 'fbcc3616f2b91483c37076cabbacc96950d6b630ca7d8b3fb66f01c7fa56805f'
+      PROOF_SHA: 'f54f78a2d35f583e3b7ff88c365308b67adeb0fbd16d1c48eeb9ecfbb83fb3ac'
       STATEMENT_SHA: 'c50926597a4bc5645330dda794052359756868fb1573a81ce7eabfb87ee29cf8'
     steps:
       - name: Fetch exact witness and upstream revision
@@ -28,7 +28,7 @@ jobs:
           echo "$STATEMENT_SHA  source/research/statement.txt" | sha256sum -c -
           cp source/research/L_meta_61299.lean project/lean/PEqualNP/Outside/
           cp source/research/statement.txt project/control-statement.txt
-          echo "b6949799aed642361d4d072d631a22bd4d28363218d2e26ceb94c8e0bb814b18  source/research/L_meta_61261.lean" | sha256sum -c -
+          echo "266fd31f867afa2f0beb219209fc2ce2ebda78d9f8ee72124f841de218e92ccf  source/research/L_meta_61261.lean" | sha256sum -c -
           echo "87ddb824afad5cdf5ed0091af5d892b2903454015f79ea6aa93ee6c8a289aef7  source/research/statement-61261.txt" | sha256sum -c -
           cp source/research/L_meta_61261.lean project/lean/PEqualNP/Outside/
           cp source/research/statement-61261.txt project/control-statement-61261.txt

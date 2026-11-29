@@ -191,7 +191,8 @@ theorem axis_card (A F : Finset Atom) (place : V → V → Cell)
     intro x y hxy
     apply F.equivFin.injective
     apply Fin.ext
-    exact congrArg Fin.val hxy
+    change (rank x).val = (rank y).val
+    exact congrArg (fun i : Fin 3 => i.val) hxy
   let c : V → Fin 3 → Bool := fun r i =>
     decide (∃ z : {z : Atom // z ∈ F}, rank z = i ∧ place r 0 ∈ z.val)
   have hBit (r : V) (z : {z : Atom // z ∈ F}) :
