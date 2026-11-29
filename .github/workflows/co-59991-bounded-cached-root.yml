@@ -1,0 +1,31 @@
+name: 59991 root check from saved projections
+on:
+  push:
+    branches: [co-59991-root-from-cache-20261129]
+permissions: {}
+jobs:
+  roots:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Run the projection and root checks with process limits
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          cd source/one-not-research
+          sha256sum -c SHA256SUMS
+          ulimit -v 1048576
+          ulimit -f 64
+          start=$(date -u +%FT%TZ)
+          set +e
+          PYTHONHASHSEED=0 timeout --kill-after=5s 150s /usr/bin/time -f 'elapsed_seconds=%e peak_rss_kib=%M' \
+            python3 -u root15_from_cached.py >result.log 2>&1
+          status=$?
+          set -e
+          printf 'started=%s finished=%s exit_status=%s\n' "$start" "$(date -u +%FT%TZ)" "$status"
+          cat result.log
+          test "$status" -eq 0 || test "$status" -eq 124
