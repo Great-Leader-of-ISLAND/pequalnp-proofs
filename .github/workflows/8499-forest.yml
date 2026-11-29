@@ -1,4 +1,4 @@
-name: Verify forest pendant deletion
+name: Verify pendant deletion in arbitrary graphs
 on:
   push:
     branches: [co-8499-forest-20261129]
@@ -40,11 +40,11 @@ jobs:
         run: |
           lean --version
           lake exe cache get
-      - name: Compile the forest subcase and inspect its axioms
+      - name: Compile the pendant bound and inspect its axioms
         working-directory: project/lean
         timeout-minutes: 10
         run: >
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co8499Forest
+          timeout 540 lake build PEqualNP.Co8499Pendant
