@@ -208,11 +208,6 @@ theorem ite_classical {α : Type*} (p : Prop) (h : Decidable p) (a b : α) :
 theorem sum_ones {α : Type*} (s : Finset α) : (∑ _ ∈ s, (1 : ℕ)) = s.card := by
   simp
 
-theorem function_univ {c q : ℕ} (enumeration : Fintype (Fin c → Fin q)) :
-    @Finset.univ (Fin c → Fin q) enumeration = (Finset.univ : Finset (Fin c → Fin q)) := by
-  ext f
-  constructor <;> intro _ <;> apply Finset.mem_univ
-
 def Legal {c m q : ℕ} (view : Fin m → Finset (Fin c)) (f : Fin c → Fin q) : Prop :=
   ∀ j, Set.InjOn f (↑(view j) : Set (Fin c))
 
@@ -238,6 +233,37 @@ noncomputable def weight {c q : ℕ} (w : Fin c → Fin q → ℕ) (f : Fin c �
 
 def coefficient (k d : ℕ) : ℕ :=
   if d % 2 ≤ k % 2 then (k / 2).choose (d / 2) else 0
+
+noncomputable def postedShell {c m k q : ℕ} (view : Fin m → Finset (Fin c))
+    (port : Fin k → Fin c) (w : Fin c → Fin q → ℕ) (a b : Fin q)
+    (g : Fin k → Bool) (d : ℕ) : ℕ :=
+  letI : ∀ p : Prop, Decidable p := Classical.propDecidable
+  let wanted := fun u : Fin k => if g u then a else b
+  let assignments := Finset.univ.filter (fun f : Fin c → Fin q =>
+    (∀ j, Set.InjOn f (↑(view j) : Set (Fin c))) ∧
+    (∀ u, f (port u) = a ∨ f (port u) = b) ∧
+    (Finset.univ.filter (fun u : Fin k => f (port u) ≠ wanted u)).card = d)
+  ∑ f ∈ assignments, ∏ p : Fin c, w p (f p)
+
+theorem postedShell_eq {c m k q : ℕ} (view : Fin m → Finset (Fin c))
+    (port : Fin k → Fin c) (w : Fin c → Fin q → ℕ) (a b : Fin q)
+    (g : Fin k → Bool) (d : ℕ) :
+    postedShell view port w a b g d =
+      ∑ f ∈ assignments view port a b g d, weight w f := by
+  unfold postedShell
+  apply Finset.sum_congr
+  · ext f
+    simp only [assignments, changed, Legal, Uses, wanted, Finset.mem_filter,
+      Finset.mem_univ, true_and, filter_classical, ite_classical]
+  · intro f _
+    rfl
+
+noncomputable def postedCoefficient (k d : ℕ) : ℕ :=
+  letI : ∀ p : Prop, Decidable p := Classical.propDecidable
+  if d % 2 ≤ k % 2 then (k / 2).choose (d / 2) else 0
+
+theorem postedCoefficient_eq (k d : ℕ) : postedCoefficient k d = coefficient k d := by
+  simp only [postedCoefficient, coefficient, ite_classical]
 
 theorem mem_assignments {c m k q : ℕ} {view : Fin m → Finset (Fin c)}
     {port : Fin k → Fin c} {a b : Fin q} {g : Fin k → Bool} {d : ℕ} {f : Fin c → Fin q} :
@@ -1159,9 +1185,9 @@ theorem PEqualNP.Outside.L_meta_61200 :
       (by intro p; simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using shape.2.1 p)
       (by intro u; simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical] using shape.2.2 u)
       w ab balanced g d
-    simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-      PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.weight,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
-      PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ] using result
+    change PEqualNP.Outside.L_meta_61200_aux.Count.postedShell view port w a b g 0 * PEqualNP.Outside.L_meta_61200_aux.Count.postedCoefficient k d ≤
+      PEqualNP.Outside.L_meta_61200_aux.Count.postedShell view port w a b g d
+    simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.postedShell_eq,PEqualNP.Outside.L_meta_61200_aux.Count.postedCoefficient_eq] using result
   · let view := PEqualNP.Outside.L_meta_61200_aux.Windows.view q k
     let port := PEqualNP.Outside.L_meta_61200_aux.Windows.port q k
     refine ⟨PEqualNP.Outside.L_meta_61200_aux.Windows.len q k,k,view,port,?_,?_,?_⟩
@@ -1183,19 +1209,9 @@ theorem PEqualNP.Outside.L_meta_61200 :
           ext u
           simp [PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,port,color]
         simp [empty]
-      constructor
-      · simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-          PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-          PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
-          PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
-      · intro g positive d
-        have pos : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b g 0).card := by
-          simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-            PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-            PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
-            PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
-        simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
-          PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
-          PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
-          PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using
-          PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d
+      let W := PEqualNP.Outside.L_meta_61200_aux.Count.postedShell view port (fun _ _ => 1) a b
+      change 0 < W (fun _ => true) 0 ∧ ∀ g, 0 < W g 0 → ∀ d,
+        W g d = W g 0 * PEqualNP.Outside.L_meta_61200_aux.Count.postedCoefficient k d
+      simp only [W, PEqualNP.Outside.L_meta_61200_aux.Count.postedShell_eq, PEqualNP.Outside.L_meta_61200_aux.Count.postedCoefficient_eq,
+        PEqualNP.Outside.L_meta_61200_aux.Count.weight, Finset.prod_const_one, PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones]
+      exact ⟨positive, fun g pos d => PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d⟩
