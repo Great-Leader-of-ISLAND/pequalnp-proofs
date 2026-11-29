@@ -21,7 +21,8 @@ theorem normalize (C : Circuit) (legal : FanInTwo C) (size : C.size ≤ 7)
       simpa [rows, Promise.repRows] using hr
     change C.eval (List.ofFn fun i : Fin (5 + 5) => (Promise.repRow 5 u v).testBit i) =
       target (Promise.repRow 5 u v)
-    rw [Promise.repRow_eq u v, rep u v, Promise.gMask_row (n := 5) (m := 5) 7573372 u v]
+    rw [Promise.repRow_eq u v, rep u v]
+    exact (Promise.gMask_row (n := 5) (m := 5) 7573372 u v).symm
   obtain ⟨M, hM, hnf, _⟩ := exists_nf2 model
   exact ⟨M, hM, hnf⟩
 
@@ -36,7 +37,7 @@ def raws (M : Model) : Finset ℕ := (uses M).toFinset.filter (· < 10)
 
 def notCount (M : Model) : ℕ := ((live M).filter fun j => decide (M.op j = 3)).length
 
-private theorem live_iff (M : Model) (j : ℕ) : j ∈ live M ↔ j < 7 ∧ ¬ M.pad 10 j := by
+theorem live_iff (M : Model) (j : ℕ) : j ∈ live M ↔ j < 7 ∧ ¬ M.pad 10 j := by
   simp [live]
 
 theorem gate_budget (M : Model) : (live M).length ≤ 7 := by
@@ -49,9 +50,9 @@ theorem read_sum (M : Model) : (uses M).length + notCount M = 2 * (live M).lengt
   | nil => rfl
   | cons j tail ih =>
     by_cases neg : M.op j = 3 <;>
-      simp [inputs, neg, List.flatMap_cons, List.filter_cons] at * <;> omega
+      simp [inputs, neg, List.flatMap_cons] at * <;> omega
 
-private theorem pad_prefix (M : Model) (form : NF 10 7 M) :
+theorem pad_prefix (M : Model) (form : NF 10 7 M) :
     ∀ j < 7, M.pad 10 j → ∀ i ≤ j, M.pad 10 i := by
   intro j
   induction j with
@@ -102,7 +103,7 @@ theorem read_internal (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
 def observed (M : Model) (w r : ℕ) : Bool :=
   if w < 10 then r.testBit w else M.w (w - 10) r
 
-private theorem observed_source (M : Model) {j w r : ℕ} (before : w < 10 + j) :
+theorem observed_source (M : Model) {j w r : ℕ} (before : w < 10 + j) :
     M.sv 10 j w r = observed M w r := by
   by_cases raw : w < 10 <;> simp [Model.sv, observed, raw, before]
 
@@ -113,7 +114,7 @@ theorem agrees_on_wires (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
       observed M w a = observed M w b := by
   intro w
   induction w using Nat.strong_induction_on with
-  | h w ih =>
+  | _ w ih =>
     rintro (raw | ⟨large, active⟩)
     · exact by simpa [observed, (Finset.mem_filter.mp raw).2] using same w raw
     · let j := w - 10

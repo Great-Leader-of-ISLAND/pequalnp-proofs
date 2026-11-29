@@ -22,8 +22,8 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          echo "9e1e8d76fd757ee56408eb27b543c28bbba36abd75b1223258e70b53870bd1ec  source/research/Co61003Cone.lean" | sha256sum -c -
-          cp source/research/Co61003Cone.lean project/lean/PEqualNP/
+          (cd source && sha256sum -c research/SHA256SUMS-cone)
+          cp source/research/Co61003{Cone,Count,Table,Sign}.lean project/lean/PEqualNP/
       - name: Install the repository's Lean toolchain
         working-directory: project/lean
         run: |
@@ -47,4 +47,4 @@ jobs:
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61003Cone
+          timeout 540  lake build PEqualNP.Co61003Cone PEqualNP.Co61003Count PEqualNP.Co61003Table PEqualNP.Co61003Sign
