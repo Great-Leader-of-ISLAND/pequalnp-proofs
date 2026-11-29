@@ -1,4 +1,4 @@
-name: Check 61003 cone accounting
+name: Run the official checker on L-meta-61003
 on:
   push:
     branches: [co-61003-cone-20261129]
@@ -7,12 +7,14 @@ jobs:
   lean:
     if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
-      UPSTREAM: '64ec44b6fc33d1a2252c55e91ec834f0807dddc4'
+      UPSTREAM: '3581b4316ce00906eac2c32184c30f613b44e804'
+      PROOF_SHA: '3eadeab9e3cec2baed8dc8a7b0e50c6cadb9f241d51597e7aabf5bd2d1e051c9'
+      STATEMENT_SHA: '9f411efd040b6280387c964eb25ef8e69d315182775efbdbe47e5bafb171133e'
     steps:
-      - name: Fetch pinned research and project
+      - name: Fetch exact witness and upstream revision
         run: |
           set -euo pipefail
           git init -q source
@@ -22,9 +24,11 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          (cd source && sha256sum -c research/SHA256SUMS-cone)
-          cp source/research/Co61003{Cone,Count,Table,Sign,Raw}.lean project/lean/PEqualNP/
-      - name: Install the repository's Lean toolchain
+          echo "$PROOF_SHA  source/research/L_meta_61003.lean" | sha256sum -c -
+          echo "$STATEMENT_SHA  source/research/statement.txt" | sha256sum -c -
+          cp source/research/L_meta_61003.lean project/lean/PEqualNP/Outside/
+          cp source/research/statement.txt project/original-statement.txt
+      - name: Install the pinned Lean toolchain
         working-directory: project/lean
         run: |
           set -euo pipefail
@@ -34,17 +38,18 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Restore Mathlib
+      - name: Restore the Mathlib cache
         working-directory: project/lean
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: |
           lean --version
           lake exe cache get
-      - name: Compile cone lemmas and inspect their axioms
-        working-directory: project/lean
-        timeout-minutes: 10
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
         run: >
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540  lake build PEqualNP.Co61003Cone PEqualNP.Co61003Count PEqualNP.Co61003Table PEqualNP.Co61003Sign PEqualNP.Co61003Raw
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_61003.lean original-statement.txt check
