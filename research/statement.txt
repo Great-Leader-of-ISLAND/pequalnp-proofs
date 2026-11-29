@@ -1,2 +1,0 @@
-PEqualNP.Represents.RepSizeAtMost
-  (fun (u : Fin 4) (v : Fin 6) => (816117 : ℕ).testBit (6 * u.val + v.val)) 12
