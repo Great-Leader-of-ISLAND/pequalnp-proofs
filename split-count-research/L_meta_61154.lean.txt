@@ -1,0 +1,489 @@
+import PEqualNP.Defs
+
+namespace PEqualNP.Outside.L_meta_61154_aux
+
+namespace Co61154Partition
+
+open Finset
+
+abbrev Cells (m : ℕ) := Finset (Fin m)
+abbrev Load (h : ℕ) := Fin h → ℕ
+
+def load {m h : ℕ} (w : Fin m → Load h) (S : Cells m) : Load h :=
+  fun j => ∑ i ∈ S, w i j
+
+noncomputable def solutions {m h : ℕ} (w : Fin m → Load h) (b : Load h) (S : Cells m) :
+    Finset (Cells m) := by
+  classical
+  exact S.powerset.filter (fun T => load w T = b)
+
+noncomputable def spectrum {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    Finset (Load h) := by
+  classical
+  exact (solutions w b Finset.univ).image (fun S => load w (S ∩ A))
+
+@[simp] theorem mem_exact {m h : ℕ} (w : Fin m → Load h) (b : Load h) (S T : Cells m) :
+    T ∈ solutions w b S ↔ T ⊆ S ∧ load w T = b := by
+  classical
+  simp [solutions]
+
+theorem mem_spectrum {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) (p : Load h) :
+    p ∈ spectrum w b A ↔ ∃ S : Cells m, load w S = b ∧ load w (S ∩ A) = p := by
+  classical
+  simp only [spectrum, Finset.mem_image, mem_exact, subset_univ, true_and]
+
+theorem sum_mono {m h : ℕ} (w : Fin m → Load h) {S T : Cells m} (sub : S ⊆ T) :
+    load w S ≤ load w T := by
+  intro j
+  exact Finset.sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => Nat.zero_le _)
+
+theorem load_union {m h : ℕ} (w : Fin m → Load h) (S T : Cells m) (d : Disjoint S T) :
+    load w (S ∪ T) = load w S + load w T := by
+  funext j
+  exact Finset.sum_union d
+
+theorem split_union {m : ℕ} (S A : Cells m) : S ∩ A ∪ S \ A = S := by
+  ext i
+  by_cases hi : i ∈ A <;> simp [hi]
+
+theorem split_disjoint {m : ℕ} (S T A : Cells m) : Disjoint (S ∩ A) (T \ A) := by
+  exact Finset.disjoint_left.mpr (fun _ hi hj => (Finset.mem_sdiff.mp hj).2 (Finset.mem_inter.mp hi).2)
+
+theorem split_load {m h : ℕ} (w : Fin m → Load h) (S A : Cells m) :
+    load w (S ∩ A) + load w (S \ A) = load w S := by
+  rw [← load_union w _ _ (split_disjoint S S A), split_union]
+
+theorem union_left {m : ℕ} {L R A : Cells m} (left : L ⊆ A) (right : Disjoint R A) :
+    (L ∪ R) ∩ A = L := by
+  ext i
+  constructor
+  · intro hi
+    obtain ⟨hU,hA⟩ := Finset.mem_inter.mp hi
+    exact (Finset.mem_union.mp hU).resolve_right (fun hR => Finset.disjoint_left.mp right hR hA)
+  · intro hi
+    exact Finset.mem_inter.mpr ⟨Finset.mem_union_left _ hi,left hi⟩
+
+theorem union_right {m : ℕ} {L R A : Cells m} (left : L ⊆ A) (right : Disjoint R A) :
+    (L ∪ R) \ A = R := by
+  ext i
+  constructor
+  · intro hi
+    obtain ⟨hU,hA⟩ := Finset.mem_sdiff.mp hi
+    exact (Finset.mem_union.mp hU).resolve_left (fun hL => hA (left hL))
+  · intro hi
+    exact Finset.mem_sdiff.mpr ⟨Finset.mem_union_right _ hi,Finset.disjoint_left.mp right hi⟩
+
+theorem restrict_left {m : ℕ} {S x y A : Cells m} (sub : S ⊆ (x ∩ A) ∪ (y \ A)) :
+    S ∩ A ⊆ x ∩ A := by
+  have keep : (x ∩ A) ⊆ A := Finset.inter_subset_right
+  have drop : Disjoint (y \ A) A := Finset.disjoint_left.mpr (fun _ hy hA => (Finset.mem_sdiff.mp hy).2 hA)
+  intro i hi
+  rw [← union_left keep drop]
+  exact Finset.mem_inter.mpr ⟨sub (Finset.mem_inter.mp hi).1,(Finset.mem_inter.mp hi).2⟩
+
+theorem restrict_right {m : ℕ} {S x y A : Cells m} (sub : S ⊆ (x ∩ A) ∪ (y \ A)) :
+    S \ A ⊆ y \ A := by
+  have keep : (x ∩ A) ⊆ A := Finset.inter_subset_right
+  have drop : Disjoint (y \ A) A := Finset.disjoint_left.mpr (fun _ hy hA => (Finset.mem_sdiff.mp hy).2 hA)
+  intro i hi
+  rw [← union_right keep drop]
+  exact Finset.mem_sdiff.mpr ⟨sub (Finset.mem_sdiff.mp hi).1,(Finset.mem_sdiff.mp hi).2⟩
+
+noncomputable def right {m h : ℕ} (w : Fin m → Load h) (b p : Load h) (S : Cells m) :
+    Finset (Cells m) := by
+  classical
+  exact S.powerset.filter (fun T => p + load w T = b)
+
+@[simp] theorem mem_right {m h : ℕ} (w : Fin m → Load h) (b p : Load h) (S T : Cells m) :
+    T ∈ right w b p S ↔ T ⊆ S ∧ p + load w T = b := by
+  classical
+  simp [right]
+
+noncomputable def fiber {m h : ℕ} (w : Fin m → Load h) (b p : Load h) (A x y : Cells m) :
+    Finset (Cells m) := by
+  classical
+  exact (solutions w b ((x ∩ A) ∪ (y \ A))).filter (fun S => load w (S ∩ A) = p)
+
+theorem fiber_card {m h : ℕ} (w : Fin m → Load h) (b p : Load h) (A x y : Cells m) :
+    (fiber w b p A x y).card = (solutions w p (x ∩ A)).card * (right w b p (y \ A)).card := by
+  classical
+  let LL := solutions w p (x ∩ A)
+  let RR := right w b p (y \ A)
+  suffices (fiber w b p A x y).card = (LL ×ˢ RR).card by simpa only [Finset.card_product] using this
+  have stays {S} (hs : S ∈ fiber w b p A x y) : (S ∩ A,S \ A) ∈ LL ×ˢ RR := by
+    obtain ⟨base,hp⟩ := Finset.mem_filter.mp hs
+    obtain ⟨sub,hb⟩ := (mem_exact _ _ _ _).mp base
+    refine Finset.mem_product.mpr ⟨(mem_exact _ _ _ _).mpr ⟨restrict_left sub,hp⟩, ?_⟩
+    refine (mem_right _ _ _ _ _).mpr ⟨restrict_right sub, ?_⟩
+    rw [← hp, split_load, hb]
+  have span {z : Cells m × Cells m} (hz : z ∈ LL ×ˢ RR) :
+      z.1 ∪ z.2 ∈ fiber w b p A x y ∧ ((z.1 ∪ z.2) ∩ A,(z.1 ∪ z.2) \ A) = z := by
+    obtain ⟨hl,hr⟩ := Finset.mem_product.mp hz
+    obtain ⟨sl,pl⟩ := (mem_exact _ _ _ _).mp hl
+    obtain ⟨sr,pr⟩ := (mem_right _ _ _ _ _).mp hr
+    have la : z.1 ⊆ A := sl.trans Finset.inter_subset_right
+    have ra : Disjoint z.2 A := Finset.disjoint_left.mpr (fun i hi ha => (Finset.mem_sdiff.mp (sr hi)).2 ha)
+    have lr : Disjoint z.1 z.2 := Finset.disjoint_left.mpr (fun i hi hj => Finset.disjoint_left.mp ra hj (la hi))
+    have peL := union_left la ra
+    have peR := union_right la ra
+    refine ⟨Finset.mem_filter.mpr ⟨(mem_exact _ _ _ _).mpr ⟨Finset.union_subset_union sl sr,?_⟩, peL.symm ▸ pl⟩,
+      Prod.ext peL peR⟩
+    rw [load_union w _ _ lr,pl,pr]
+  apply Finset.card_bij' (fun S _ => (S ∩ A,S \ A)) (fun z _ => z.1 ∪ z.2)
+  · exact fun _ hs => stays hs
+  · exact fun _ hz => (span hz).1
+  · exact fun S _ => split_union S A
+  · exact fun _ hz => (span hz).2
+
+end Co61154Partition
+
+namespace Co61154Factor
+
+open Co61154Partition
+
+noncomputable def label {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    Fin (spectrum w b A).card ≃ ↥(spectrum w b A) :=
+  (Fintype.equivFinOfCardEq (Fintype.card_coe (spectrum w b A))).symm
+
+theorem label_injective {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    Function.Injective (fun j => (label w b A j).val) := by
+  intro i j eq
+  exact (label w b A).injective (Subtype.ext eq)
+
+def permitted {m : ℕ} (A x y : Cells m) : Cells m := (x ∩ A) ∪ (y \ A)
+
+noncomputable def total {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x y : Cells m) : ℕ :=
+  (solutions w b (permitted A x y)).card
+
+noncomputable def countL {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x : Cells m)
+    (p : Fin (spectrum w b A).card) : ℕ :=
+  (solutions w (label w b A p).val (x ∩ A)).card
+
+noncomputable def countR {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A y : Cells m)
+    (p : Fin (spectrum w b A).card) : ℕ :=
+  (right w b (label w b A p).val (y \ A)).card
+
+theorem total_pos {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x y : Cells m) :
+    0 < total w b A x y ↔ ∃ S : Cells m, S ⊆ permitted A x y ∧ load w S = b := by
+  simp only [total, Finset.card_pos, Finset.Nonempty, mem_exact]
+
+theorem count_factor {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x y : Cells m) :
+    total w b A x y = ∑ j, countL w b A x j * countR w b A y j := by
+  classical
+  let H := spectrum w b A
+  let G := solutions w b (permitted A x y)
+  have maps (z : Cells m) (hz : z ∈ G) : load w (z ∩ A) ∈ H :=
+    (mem_spectrum w b A _).mpr ⟨z,((mem_exact _ _ _ _).mp hz).2,rfl⟩
+  let piece (p : Load h) := (solutions w p (x ∩ A)).card * (right w b p (y \ A)).card
+  have sum_fibers : (∑ p ∈ H, (fiber w b p A x y).card) = G.card := by
+    calc
+      _ = ∑ p ∈ H, ∑ S ∈ G with load w (S ∩ A) = p, (1 : ℕ) := by
+        apply Finset.sum_congr rfl
+        intro p _
+        have eq : fiber w b p A x y = G.filter (fun S => load w (S ∩ A) = p) := by
+          ext S
+          simp only [fiber, G, permitted, Finset.mem_filter]
+        rw [eq]
+        simp
+      _ = ∑ S ∈ G, (1 : ℕ) := Finset.sum_fiberwise_of_maps_to maps _
+      _ = _ := by simp
+  calc
+    total w b A x y = ∑ p ∈ H, (fiber w b p A x y).card := sum_fibers.symm
+    _ = ∑ p ∈ H, piece p := by
+      apply Finset.sum_congr rfl
+      intro p _
+      exact fiber_card w b p A x y
+    _ = ∑ p : ↥H, piece p.val := (Finset.sum_coe_sort H piece).symm
+    _ = ∑ j, countL w b A x j * countR w b A y j :=
+      ((label w b A).sum_comp (fun p : ↥H => piece p.val)).symm
+
+theorem positive_factor {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x y : Cells m) :
+    0 < total w b A x y ↔ ∃ j, 0 < countL w b A x j ∧ 0 < countR w b A y j := by
+  rw [count_factor]
+  constructor
+  · intro pos
+    by_contra none
+    push Not at none
+    have zero (j : Fin (spectrum w b A).card) : countL w b A x j * countR w b A y j = 0 := by
+      by_cases hx : 0 < countL w b A x j
+      · have hy : countR w b A y j = 0 := by
+          have h := none j hx
+          omega
+        simp [hy]
+      · have h : countL w b A x j = 0 := Nat.eq_zero_of_not_pos hx
+        simp [h]
+    simpa only [zero, Finset.sum_const_zero, Nat.lt_irrefl] using pos
+  · rintro ⟨j,hx,hy⟩
+    have hle : countL w b A x j * countR w b A y j ≤
+        ∑ i, countL w b A x i * countR w b A y i :=
+      Finset.single_le_sum (f := fun i => countL w b A x i * countR w b A y i)
+        (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+    exact (Nat.mul_pos hx hy).trans_le hle
+
+end Co61154Factor
+
+namespace Co61154Det
+
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A permutation that increases every load coordinate must fix every index. -/
+theorem perm_eq_one (load : ι → κ → ℕ) (inj : Function.Injective load)
+    (p : Equiv.Perm ι) (growth : ∀ i k, load i k ≤ load (p i) k) : p = 1 := by
+  apply Equiv.ext
+  intro i
+  change p i = i
+  apply inj
+  funext k
+  by_contra ne
+  have strict : load i k < load (p i) k :=
+    lt_of_le_of_ne (growth i k) (fun e => ne e.symm)
+  have sumlt : (∑ z, load z k) < ∑ z, load (p z) k :=
+    Finset.sum_lt_sum (fun z _ => growth z k) ⟨i, Finset.mem_univ _, strict⟩
+  have fixedSum : (∑ z, load (p z) k) = ∑ z, load z k :=
+    Equiv.sum_comp p (fun z => load z k)
+  exact (ne_of_lt sumlt) fixedSum.symm
+
+/-- The diagonal contributes one to the determinant; any other nonzero term
+would give a nonidentity permutation increasing all load coordinates. -/
+theorem det_one (M : Matrix ι ι ℤ) (load : ι → κ → ℕ) (inj : Function.Injective load)
+    (diag : ∀ i, M i i = 1) (below : ∀ i j, M i j ≠ 0 → ∀ k, load j k ≤ load i k) :
+    M.det = 1 := by
+  classical
+  have vanish (p : Equiv.Perm ι) (nonid : p ≠ 1) : (∏ i, M (p i) i) = 0 := by
+    by_contra nonzero
+    apply nonid
+    apply perm_eq_one load inj p
+    intro i k
+    refine below (p i) i ?_ k
+    intro hz
+    exact nonzero (Finset.prod_eq_zero (Finset.mem_univ i) hz)
+  rw [Matrix.det_apply]
+  calc
+    _ = Equiv.Perm.sign (1 : Equiv.Perm ι) • (∏ i, M ((1 : Equiv.Perm ι) i) i) := by
+      apply Finset.sum_eq_single (1 : Equiv.Perm ι)
+      · intro p _ nonid
+        rw [vanish p nonid, smul_zero]
+      · simp
+    _ = 1 := by simp [diag]
+
+end Co61154Det
+
+namespace Co61154Select
+
+open Co61154Partition Co61154Factor
+
+noncomputable def trim {m h : ℕ} (w : Fin m → Load h) (S : Cells m) : Cells m := by
+  classical
+  exact S.filter (fun i => ∃ j, 0 < w i j)
+
+theorem trim_mem {m h : ℕ} (w : Fin m → Load h) (S : Cells m) (i : Fin m) :
+    i ∈ trim w S ↔ i ∈ S ∧ ∃ j, 0 < w i j := by
+  simp [trim]
+
+theorem trim_load {m h : ℕ} (w : Fin m → Load h) (S : Cells m) :
+    load w (trim w S) = load w S := by
+  funext j
+  apply Finset.sum_subset (fun _ hi => ((trim_mem w S _).mp hi).1)
+  intro i hi hneg
+  exact Nat.eq_zero_of_not_pos (fun pos => hneg ((trim_mem w S i).mpr ⟨hi,j,pos⟩))
+
+theorem small_witness {m h : ℕ} (w : Fin m → Load h) {S T : Cells m} (sub : T ⊆ S)
+    (positive : ∀ i ∈ S, ∃ j, 0 < w i j) (equal : load w T = load w S) : T = S := by
+  apply Finset.Subset.antisymm sub
+  intro i hi
+  by_contra hnot
+  obtain ⟨j, pos⟩ := positive i hi
+  have lessSet : T ⊆ S.erase i := by
+    intro x hx
+    exact Finset.mem_erase.mpr ⟨fun eq => hnot (eq ▸ hx),sub hx⟩
+  have few := sum_mono w lessSet j
+  have erase := Finset.sum_erase_add S (fun x => w x j) hi
+  change load w (S.erase i) j + w i j = load w S j at erase
+  have same := congrFun equal j
+  omega
+
+private theorem small_pair {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m)
+    (p : ↥(spectrum w b A)) :
+    ∃ L R : Cells m, L ⊆ A ∧ Disjoint R A ∧ load w L = p.val ∧
+      p.val + load w R = b ∧ (∀ i ∈ L, ∃ j, 0 < w i j) ∧ (∀ i ∈ R, ∃ j, 0 < w i j) := by
+  obtain ⟨S,hS,hp⟩ := (mem_spectrum w b A p.val).mp p.property
+  refine ⟨trim w (S ∩ A),trim w (S \ A),?_,?_,?_,?_,?_,?_⟩
+  · exact fun i hi => (Finset.mem_inter.mp ((trim_mem w _ i).mp hi).1).2
+  · exact Finset.disjoint_left.mpr (fun i hi ha => (Finset.mem_sdiff.mp ((trim_mem w _ i).mp hi).1).2 ha)
+  · exact (trim_load w _).trans hp
+  · rw [trim_load, ← hp, split_load,hS]
+  · exact fun i hi => ((trim_mem w _ i).mp hi).2
+  · exact fun i hi => ((trim_mem w _ i).mp hi).2
+
+theorem sample {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    ∃ l r : Fin (spectrum w b A).card ↪ Cells m,
+      (∀ i, total w b A (l i) (r i) = 1) ∧
+      (∀ i j, 0 < total w b A (l i) (r j) →
+        ∀ k, (label w b A j).val k ≤ (label w b A i).val k) := by
+  classical
+  let Q := Fin (spectrum w b A).card
+  let value := fun i : Q => (label w b A i).val
+  have picked (i : Q) := small_pair w b A (label w b A i)
+  choose l r liesL liesR leftValue rightValue posL posR using picked
+  have li : Function.Injective l := by
+    intro i j eq
+    apply label_injective w b A
+    rw [← leftValue i, ← leftValue j, eq]
+  have ri : Function.Injective r := by
+    intro i j eq
+    apply label_injective w b A
+    funext k
+    have h₁ := congrFun (rightValue i) k
+    have h₂ := congrFun (rightValue j) k
+    change value i k + load w (r i) k = b k at h₁
+    change value j k + load w (r j) k = b k at h₂
+    rw [eq] at h₁
+    change value i k = value j k
+    omega
+  have lcut (i : Q) : l i ∩ A = l i := Finset.inter_eq_left.mpr (liesL i)
+  have rcut (j : Q) : r j \ A = r j := by
+    ext x
+    exact ⟨fun hx => (Finset.mem_sdiff.mp hx).1, fun hx =>
+      Finset.mem_sdiff.mpr ⟨hx, Finset.disjoint_left.mp (liesR j) hx⟩⟩
+  have perm (i j : Q) : permitted A (l i) (r j) = l i ∪ r j := by
+    simp only [permitted,lcut,rcut]
+  have bounds (i j : Q) (S : Cells m) (sub : S ⊆ permitted A (l i) (r j)) :
+      (S ∩ A) ⊆ l i ∧ (S \ A) ⊆ r j := by
+    refine ⟨?_,?_⟩
+    · simpa only [lcut] using restrict_left sub
+    · simpa only [rcut] using restrict_right sub
+  have diag (i : Q) : total w b A (l i) (r i) = 1 := by
+    have unionValid : load w (l i ∪ r i) = b := by
+      have d : Disjoint (l i) (r i) := Finset.disjoint_left.mpr (fun x hx hy =>
+        Finset.disjoint_left.mp (liesR i) hy (liesL i hx))
+      rw [load_union w _ _ d, leftValue, rightValue]
+    have one : solutions w b (permitted A (l i) (r i)) = {l i ∪ r i} := by
+      ext S
+      rw [mem_exact, Finset.mem_singleton]
+      constructor
+      · rintro ⟨sub,val⟩
+        obtain ⟨subL,subR⟩ := bounds i i S sub
+        have lval (k : Fin h) : load w (S ∩ A) k = load w (l i) k := by
+          have h₁ := sum_mono w subL k
+          have h₂ := sum_mono w subR k
+          have hs := congrFun ((split_load w S A).trans val) k
+          have ht := congrFun (rightValue i) k
+          have hl := congrFun (leftValue i) k
+          change load w (S ∩ A) k + load w (S \ A) k = b k at hs
+          change value i k + load w (r i) k = b k at ht
+          change load w (l i) k = value i k at hl
+          omega
+        have rval (k : Fin h) : load w (S \ A) k = load w (r i) k := by
+          have hs := congrFun ((split_load w S A).trans val) k
+          have ht := congrFun (rightValue i) k
+          have hl := congrFun (leftValue i) k
+          change load w (S ∩ A) k + load w (S \ A) k = b k at hs
+          change value i k + load w (r i) k = b k at ht
+          change load w (l i) k = value i k at hl
+          have eq := lval k
+          omega
+        rw [← split_union S A, small_witness w subL (posL i) (funext lval),
+          small_witness w subR (posR i) (funext rval)]
+      · intro eq
+        subst S
+        exact ⟨(perm i i).symm ▸ Finset.Subset.refl _,unionValid⟩
+    simp [total,one]
+  have nonzero (i j : Q) (pos : 0 < total w b A (l i) (r j)) : ∀ k, value j k ≤ value i k := by
+    obtain ⟨S,sub,val⟩ := (total_pos w b A _ _).mp pos
+    obtain ⟨subL,subR⟩ := bounds i j S sub
+    intro k
+    have hl := sum_mono w subL k
+    have hr := sum_mono w subR k
+    have hs := congrFun ((split_load w S A).trans val) k
+    have ht := congrFun (rightValue j) k
+    have hv := congrFun (leftValue i) k
+    change load w (S ∩ A) k + load w (S \ A) k = b k at hs
+    change value j k + load w (r j) k = b k at ht
+    change load w (l i) k = value i k at hv
+    omega
+  exact ⟨⟨l,li⟩,⟨r,ri⟩,diag,nonzero⟩
+
+end Co61154Select
+
+namespace Co61154Core
+
+open Co61154Partition Co61154Factor
+
+private theorem rectangles {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m)
+    (l r : Fin (spectrum w b A).card ↪ Cells m)
+    (diag : ∀ i, total w b A (l i) (r i) = 1)
+    (below : ∀ i j, 0 < total w b A (l i) (r j) →
+      ∀ k, (label w b A j).val k ≤ (label w b A i).val k)
+    (s : ℕ) :
+    (∃ U V : Fin s → Cells m → Prop, ∀ x y,
+      0 < total w b A x y ↔ ∃ j, U j x ∧ V j y) ↔ (spectrum w b A).card ≤ s := by
+  classical
+  constructor
+  · rintro ⟨U,V,cover⟩
+    have each (i : Fin (spectrum w b A).card) : ∃ j, U j (l i) ∧ V j (r i) :=
+      (cover _ _).mp (by rw [diag i]; decide)
+    choose mark onL onR using each
+    have inj : Function.Injective mark := by
+      intro i j eq
+      have a : 0 < total w b A (l i) (r j) := (cover _ _).mpr ⟨mark i,onL i,eq.symm ▸ onR j⟩
+      have b' : 0 < total w b A (l j) (r i) := (cover _ _).mpr ⟨mark j,onL j,eq ▸ onR i⟩
+      apply label_injective w b A
+      funext k
+      exact le_antisymm (below j i b' k) (below i j a k)
+    simpa using Fintype.card_le_of_injective mark inj
+  · intro enough
+    let push (i : Fin (spectrum w b A).card) : Fin s := Fin.castLE enough i
+    refine ⟨fun j x => ∃ i, push i = j ∧ 0 < countL w b A x i,
+      fun j y => ∃ i, push i = j ∧ 0 < countR w b A y i,?_⟩
+    intro x y
+    rw [positive_factor]
+    constructor
+    · rintro ⟨i,hl,hr⟩
+      exact ⟨push i,⟨i,rfl,hl⟩,⟨i,rfl,hr⟩⟩
+    · rintro ⟨j,⟨i,eqi,hl⟩,⟨k,eqk,hr⟩⟩
+      have same : i = k := Fin.ext (congrArg Fin.val (eqi.trans eqk.symm))
+      exact ⟨i,hl,same.symm ▸ hr⟩
+
+theorem certify {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    (∃ L R : Cells m → Fin (spectrum w b A).card → ℕ,
+      ∀ x y, total w b A x y = ∑ j, L x j * R y j) ∧
+    (∃ l r : Fin (spectrum w b A).card ↪ Cells m,
+      (Matrix.of (fun i j => (total w b A (l i) (r j) : ℤ))).det = 1) ∧
+    ∀ s : ℕ, (∃ U V : Fin s → Cells m → Prop, ∀ x y,
+      0 < total w b A x y ↔ ∃ j, U j x ∧ V j y) ↔ (spectrum w b A).card ≤ s := by
+  obtain ⟨l,r,diag,below⟩ := Co61154Select.sample w b A
+  refine ⟨⟨countL w b A,countR w b A,count_factor w b A⟩,⟨l,r,?_⟩,
+    rectangles w b A l r diag below⟩
+  apply Co61154Det.det_one _ (fun j => (label w b A j).val) (label_injective w b A)
+  · intro i
+    change (total w b A (l i) (r i) : ℤ) = 1
+    simp [diag i]
+  · intro i j ne k
+    change (total w b A (l i) (r j) : ℤ) ≠ 0 at ne
+    apply below i j _ k
+    apply Nat.pos_of_ne_zero
+    intro z
+    exact ne (by simp [z])
+
+end Co61154Core
+
+end PEqualNP.Outside.L_meta_61154_aux
+
+open PEqualNP.Outside.L_meta_61154_aux in
+theorem PEqualNP.Outside.L_meta_61154 :
+letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+∀ (m h : Nat) (w : Fin m → Fin h → Nat) (b : Fin h → Nat) (A : Finset (Fin m)),
+  let M := Finset (Fin m)
+  let load := fun (S : M) (j : Fin h) => ∑ i ∈ S, w i j
+  let good := fun S => load S = b
+  let H := (((Finset.univ : M).powerset).filter good).image (fun S => load (S ∩ A))
+  let Q := H.card
+  let N := fun (x y : M) => (((x ∩ A) ∪ (y \ A)).powerset.filter good).card
+  (∃ L R : M → Fin Q → Nat, ∀ x y, N x y = ∑ j, L x j * R y j) ∧
+  (∃ left right : Fin Q ↪ M,
+    (Matrix.of (fun i j : Fin Q => (N (left i) (right j) : Int))).det = 1) ∧
+  ∀ s : Nat, (∃ U V : Fin s → M → Prop, ∀ x y,
+    0 < N x y ↔ ∃ j, U j x ∧ V j y) ↔ Q ≤ s := by
+  dsimp only
+  intro m h w b A
+  exact Co61154Core.certify w b A

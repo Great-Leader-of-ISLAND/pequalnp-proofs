@@ -1,4 +1,4 @@
-name: Verify split exact-cover count lemmas
+name: Run the official checker on L-meta-61154
 on:
   push:
     branches: [co-61154-counts-20261129]
@@ -7,12 +7,14 @@ jobs:
   lean:
     if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
     runs-on: ubuntu-24.04
-    timeout-minutes: 22
+    timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: '06a5d7926852d4c503ba17e8df3e96056bccfd61'
+      PROOF_SHA: 'a1f3b197d38ef48b2f79e591fcae270ba7f0a83c86588f6e7119def22a8f7845'
+      STATEMENT_SHA: 'b8e4aa2f651503b70bc92c03de3eafbf45ddc9812bb0e27d0c26a6cd9b707b27'
     steps:
-      - name: Fetch pinned research and project
+      - name: Fetch exact witness and upstream revision
         run: |
           set -euo pipefail
           git init -q source
@@ -22,9 +24,12 @@ jobs:
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$UPSTREAM"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$UPSTREAM"
-          (cd source && sha256sum -c split-count-research/SHA256SUMS)
-          cp source/split-count-research/*.lean project/lean/PEqualNP/
-      - name: Install the repository's Lean toolchain
+          echo "$PROOF_SHA  source/split-count-research/L_meta_61154.lean.txt" | sha256sum -c -
+          echo "$STATEMENT_SHA  source/split-count-research/statement.txt" | sha256sum -c -
+          test ! -e project/lean/PEqualNP/Outside/L_meta_61154.lean
+          cp source/split-count-research/L_meta_61154.lean.txt project/lean/PEqualNP/Outside/L_meta_61154.lean
+          cp source/split-count-research/statement.txt project/original-statement.txt
+      - name: Install the pinned Lean toolchain
         working-directory: project/lean
         run: |
           set -euo pipefail
@@ -34,17 +39,26 @@ jobs:
           "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Restore Mathlib
+      - name: Restore the Mathlib cache
         working-directory: project/lean
-        timeout-minutes: 10
+        timeout-minutes: 12
         run: |
           lean --version
           lake exe cache get
-      - name: Compile split-count lemmas
-        working-directory: project/lean
-        timeout-minutes: 10
+      - name: Run the unmodified project checker
+        working-directory: project
+        timeout-minutes: 13
         run: >
           sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv
           --reuid="$(id -u)" --regid="$(id -g)" --clear-groups
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
-          timeout 540 lake build PEqualNP.Co61154Factor PEqualNP.Co61154Det
+          timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
+          node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_61154.lean original-statement.txt check
+      - name: Extract Lean source diagnostics if the checker fails
+        if: failure()
+        working-directory: project/lean
+        timeout-minutes: 3
+        run: |
+          set +e
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv             --reuid="$(id -u)" --regid="$(id -g)" --clear-groups             env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2             timeout 120 lake build +PEqualNP.Outside.L_meta_61154 > "$RUNNER_TEMP/proof-diagnostics.log" 2>&1
+          grep -n -A 10 '^error: ' "$RUNNER_TEMP/proof-diagnostics.log" | tail -140

@@ -1,0 +1,13 @@
+letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+∀ (m h : Nat) (w : Fin m → Fin h → Nat) (b : Fin h → Nat) (A : Finset (Fin m)),
+  let M := Finset (Fin m)
+  let load := fun (S : M) (j : Fin h) => ∑ i ∈ S, w i j
+  let good := fun S => load S = b
+  let H := (((Finset.univ : M).powerset).filter good).image (fun S => load (S ∩ A))
+  let Q := H.card
+  let N := fun (x y : M) => (((x ∩ A) ∪ (y \ A)).powerset.filter good).card
+  (∃ L R : M → Fin Q → Nat, ∀ x y, N x y = ∑ j, L x j * R y j) ∧
+  (∃ left right : Fin Q ↪ M,
+    (Matrix.of (fun i j : Fin Q => (N (left i) (right j) : Int))).det = 1) ∧
+  ∀ s : Nat, (∃ U V : Fin s → M → Prop, ∀ x y,
+    0 < N x y ↔ ∃ j, U j x ∧ V j y) ↔ Q ≤ s
