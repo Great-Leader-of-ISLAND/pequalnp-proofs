@@ -941,8 +941,12 @@ theorem exclude_model (M : Model) (valid : Valid 10 7 target (· ∈ rows) M)
     have changed := share_changed_at M valid form off rowMixed.1 rowMixed.2 route
     exact shared_value_on_row_zero M valid form used omitted noFlip c changed
   have diff : observed M 16 (Promise.repRow 5 0 0) ≠ observed M 16 (Promise.repRow 5 0 3) := by
-    rw [output_value M valid form 0 0, output_value M valid form 0 3]
-    decide
+    have low : observed M 16 (Promise.repRow 5 0 0) = false :=
+      (output_value M valid form 0 0).trans (by decide)
+    have high : observed M 16 (Promise.repRow 5 0 3) = true :=
+      (output_value M valid form 0 3).trans (by decide)
+    intro equal
+    exact Bool.false_ne_true (low.symm.trans (equal.trans high))
   obtain ⟨v, raw, bitDiff, route⟩ :=
     change_path M valid form (row_mem 0 0) (row_mem 0 3) 16 (output_live M valid form) diff
   have lower := column_of_change bitDiff

@@ -11,7 +11,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: '3581b4316ce00906eac2c32184c30f613b44e804'
-      PROOF_SHA: '3eadeab9e3cec2baed8dc8a7b0e50c6cadb9f241d51597e7aabf5bd2d1e051c9'
+      PROOF_SHA: 'ac6e0eaaa29d4f99bab5870e7d87c2b5b9b0e036361f048aac4cae627c7bb76f'
       STATEMENT_SHA: '9f411efd040b6280387c964eb25ef8e69d315182775efbdbe47e5bafb171133e'
     steps:
       - name: Fetch exact witness and upstream revision
@@ -53,3 +53,11 @@ jobs:
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
           timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
           node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_61003.lean original-statement.txt check
+      - name: Extract Lean source diagnostics if the checker fails
+        if: failure()
+        working-directory: project/lean
+        timeout-minutes: 3
+        run: |
+          set +e
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv             --reuid="$(id -u)" --regid="$(id -g)" --clear-groups             env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2             timeout 120 lake build +PEqualNP.Outside.L_meta_61003 > "$RUNNER_TEMP/proof-diagnostics.log" 2>&1
+          grep -n -A 10 '^error: ' "$RUNNER_TEMP/proof-diagnostics.log" | tail -140
