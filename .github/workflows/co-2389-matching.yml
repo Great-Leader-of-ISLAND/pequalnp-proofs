@@ -10,8 +10,8 @@ jobs:
     timeout-minutes: 30
     env:
       LEAN_NUM_THREADS: '2'
-      UPSTREAM: 'ab515145d164e591adabfa5a3db18cf1c37cdd02'
-      PROOF_SHA: '7ff5174840e8b9e9d5654f0bed0ae996d9a168bb666f87465f57049d3274ff69'
+      UPSTREAM: 'bc38e8c4dcb9093c338a8553bad25f11fb26cdcc'
+      PROOF_SHA: 'd3233f7beaf2524fe38abc68faf48b7465ce2eabae8164cb95dc4729807f6ad8'
       STATEMENT_SHA: 'e5b23213d697b7c5008dc1739a9414359c689734585b19a2a981221374716063'
     steps:
       - name: Fetch exact witness and upstream revision
