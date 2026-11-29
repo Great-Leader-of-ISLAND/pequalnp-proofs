@@ -11,7 +11,7 @@ jobs:
     env:
       LEAN_NUM_THREADS: '2'
       UPSTREAM: '06a5d7926852d4c503ba17e8df3e96056bccfd61'
-      PROOF_SHA: 'a1f3b197d38ef48b2f79e591fcae270ba7f0a83c86588f6e7119def22a8f7845'
+      PROOF_SHA: '18e3f478ddbdc3167635330192a82ab3da1c5f0e40a813f26f5dc22fa6d7fbf8'
       STATEMENT_SHA: 'b8e4aa2f651503b70bc92c03de3eafbf45ddc9812bb0e27d0c26a6cd9b707b27'
     steps:
       - name: Fetch exact witness and upstream revision

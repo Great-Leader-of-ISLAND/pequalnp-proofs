@@ -296,11 +296,14 @@ theorem small_witness {m h : ℕ} (w : Fin m → Load h) {S T : Cells m} (sub : 
   have lessSet : T ⊆ S.erase i := by
     intro x hx
     exact Finset.mem_erase.mpr ⟨fun eq => hnot (eq ▸ hx),sub hx⟩
-  have few := sum_mono w lessSet j
+  have few : load w T j ≤ load w (S.erase i) j := sum_mono w lessSet j
   have erase := Finset.sum_erase_add S (fun x => w x j) hi
   change load w (S.erase i) j + w i j = load w S j at erase
-  have same := congrFun equal j
-  omega
+  have same : load w T j = load w S j := congrFun equal j
+  have strict : load w (S.erase i) j < load w T j := by
+    rw [same, ← erase]
+    exact Nat.lt_add_of_pos_right pos
+  exact (not_lt_of_ge few) strict
 
 private theorem small_pair {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m)
     (p : ↥(spectrum w b A)) :
@@ -328,7 +331,7 @@ theorem sample {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
   have li : Function.Injective l := by
     intro i j eq
     apply label_injective w b A
-    rw [← leftValue i, ← leftValue j, eq]
+    exact (leftValue i).symm.trans ((congrArg (load w) eq).trans (leftValue j))
   have ri : Function.Injective r := by
     intro i j eq
     apply label_injective w b A
@@ -364,8 +367,8 @@ theorem sample {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
       · rintro ⟨sub,val⟩
         obtain ⟨subL,subR⟩ := bounds i i S sub
         have lval (k : Fin h) : load w (S ∩ A) k = load w (l i) k := by
-          have h₁ := sum_mono w subL k
-          have h₂ := sum_mono w subR k
+          have h₁ : load w (S ∩ A) k ≤ load w (l i) k := sum_mono w subL k
+          have h₂ : load w (S \ A) k ≤ load w (r i) k := sum_mono w subR k
           have hs := congrFun ((split_load w S A).trans val) k
           have ht := congrFun (rightValue i) k
           have hl := congrFun (leftValue i) k
@@ -392,8 +395,8 @@ theorem sample {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
     obtain ⟨S,sub,val⟩ := (total_pos w b A _ _).mp pos
     obtain ⟨subL,subR⟩ := bounds i j S sub
     intro k
-    have hl := sum_mono w subL k
-    have hr := sum_mono w subR k
+    have hl : load w (S ∩ A) k ≤ load w (l i) k := sum_mono w subL k
+    have hr : load w (S \ A) k ≤ load w (r j) k := sum_mono w subR k
     have hs := congrFun ((split_load w S A).trans val) k
     have ht := congrFun (rightValue j) k
     have hv := congrFun (leftValue i) k
@@ -441,7 +444,7 @@ private theorem rectangles {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : 
     · rintro ⟨i,hl,hr⟩
       exact ⟨push i,⟨i,rfl,hl⟩,⟨i,rfl,hr⟩⟩
     · rintro ⟨j,⟨i,eqi,hl⟩,⟨k,eqk,hr⟩⟩
-      have same : i = k := Fin.ext (congrArg Fin.val (eqi.trans eqk.symm))
+      have same : i = k := Fin.ext (congrArg (fun j : Fin s => j.val) (eqi.trans eqk.symm))
       exact ⟨i,hl,same.symm ▸ hr⟩
 
 theorem certify {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
@@ -467,23 +470,84 @@ theorem certify {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
 
 end Co61154Core
 
+namespace Co61154Exact
+
+open Co61154Partition Co61154Factor
+
+noncomputable def deskChoices {m h : ℕ} (w : Fin m → Fin h → ℕ) (b : Fin h → ℕ)
+    (B : Finset (Fin m)) : Finset (Finset (Fin m)) :=
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  let load := fun (S : Finset (Fin m)) (j : Fin h) => ∑ i ∈ S, w i j
+  let good := fun S => load S = b
+  B.powerset.filter good
+
+noncomputable def deskSpectrum {m h : ℕ} (w : Fin m → Fin h → ℕ) (b : Fin h → ℕ)
+    (A : Finset (Fin m)) : Finset (Fin h → ℕ) :=
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  let load := fun (S : Finset (Fin m)) (j : Fin h) => ∑ i ∈ S, w i j
+  (deskChoices w b Finset.univ).image (fun S => load (S ∩ A))
+
+noncomputable def deskTotal {m h : ℕ} (w : Fin m → Fin h → ℕ) (b : Fin h → ℕ)
+    (A x y : Finset (Fin m)) : ℕ :=
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  (deskChoices w b ((x ∩ A) ∪ (y \ A))).card
+
+private theorem desk_choices_agree {m h : ℕ} (w : Fin m → Load h) (b : Load h) (B : Cells m) :
+    deskChoices w b B = solutions w b B := by
+  ext S
+  simp only [deskChoices, Finset.mem_filter, Finset.mem_powerset, mem_exact, load]
+
+private theorem desk_inter_agree {m : ℕ} (S A : Cells m) :
+    (letI : ∀ P : Prop, Decidable P := Classical.propDecidable; S ∩ A) = S ∩ A := by
+  ext i
+  simp only [Finset.mem_inter]
+
+private theorem desk_permitted_agree {m : ℕ} (A x y : Cells m) :
+    (letI : ∀ P : Prop, Decidable P := Classical.propDecidable;
+      (x ∩ A) ∪ (y \ A)) = permitted A x y := by
+  ext i
+  simp only [permitted, Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+
+theorem desk_spectrum_agree {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A : Cells m) :
+    deskSpectrum w b A = spectrum w b A := by
+  ext p
+  simp only [deskSpectrum, spectrum, desk_choices_agree, Finset.mem_image]
+  change (∃ S ∈ solutions w b Finset.univ,
+    load w (letI : ∀ P : Prop, Decidable P := Classical.propDecidable; S ∩ A) = p) ↔ _
+  simp only [desk_inter_agree]
+
+theorem desk_total_agree {m h : ℕ} (w : Fin m → Load h) (b : Load h) (A x y : Cells m) :
+    deskTotal w b A x y = total w b A x y := by
+  unfold deskTotal total
+  rw [desk_choices_agree, desk_permitted_agree]
+
+end Co61154Exact
+
 end PEqualNP.Outside.L_meta_61154_aux
 
 open PEqualNP.Outside.L_meta_61154_aux in
 theorem PEqualNP.Outside.L_meta_61154 :
-letI : ∀ P : Prop, Decidable P := Classical.propDecidable
-∀ (m h : Nat) (w : Fin m → Fin h → Nat) (b : Fin h → Nat) (A : Finset (Fin m)),
-  let M := Finset (Fin m)
-  let load := fun (S : M) (j : Fin h) => ∑ i ∈ S, w i j
-  let good := fun S => load S = b
-  let H := (((Finset.univ : M).powerset).filter good).image (fun S => load (S ∩ A))
-  let Q := H.card
-  let N := fun (x y : M) => (((x ∩ A) ∪ (y \ A)).powerset.filter good).card
-  (∃ L R : M → Fin Q → Nat, ∀ x y, N x y = ∑ j, L x j * R y j) ∧
-  (∃ left right : Fin Q ↪ M,
-    (Matrix.of (fun i j : Fin Q => (N (left i) (right j) : Int))).det = 1) ∧
-  ∀ s : Nat, (∃ U V : Fin s → M → Prop, ∀ x y,
-    0 < N x y ↔ ∃ j, U j x ∧ V j y) ↔ Q ≤ s := by
+  letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+  ∀ (m h : Nat) (w : Fin m → Fin h → Nat) (b : Fin h → Nat) (A : Finset (Fin m)),
+    let M := Finset (Fin m)
+    let load := fun (S : M) (j : Fin h) => ∑ i ∈ S, w i j
+    let good := fun S => load S = b
+    let H := (((Finset.univ : M).powerset).filter good).image (fun S => load (S ∩ A))
+    let Q := H.card
+    let N := fun (x y : M) => (((x ∩ A) ∪ (y \ A)).powerset.filter good).card
+    (∃ L R : M → Fin Q → Nat, ∀ x y, N x y = ∑ j, L x j * R y j) ∧
+    (∃ left right : Fin Q ↪ M,
+      (Matrix.of (fun i j : Fin Q => (N (left i) (right j) : Int))).det = 1) ∧
+    ∀ s : Nat, (∃ U V : Fin s → M → Prop, ∀ x y,
+      0 < N x y ↔ ∃ j, U j x ∧ V j y) ↔ Q ≤ s := by
   dsimp only
   intro m h w b A
+  change (∃ L R : Finset (Fin m) → Fin (Co61154Exact.deskSpectrum w b A).card → ℕ,
+    ∀ x y, Co61154Exact.deskTotal w b A x y = ∑ j, L x j * R y j) ∧
+    (∃ l r : Fin (Co61154Exact.deskSpectrum w b A).card ↪ Finset (Fin m),
+      (Matrix.of (fun i j => (Co61154Exact.deskTotal w b A (l i) (r j) : ℤ))).det = 1) ∧
+    ∀ s : ℕ, (∃ U V : Fin s → Finset (Fin m) → Prop, ∀ x y,
+      0 < Co61154Exact.deskTotal w b A x y ↔ ∃ j, U j x ∧ V j y) ↔
+        (Co61154Exact.deskSpectrum w b A).card ≤ s
+  simp only [Co61154Exact.desk_spectrum_agree, Co61154Exact.desk_total_agree]
   exact Co61154Core.certify w b A
