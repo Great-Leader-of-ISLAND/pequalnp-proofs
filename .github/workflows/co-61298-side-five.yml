@@ -1,0 +1,39 @@
+name: Bounded 61298 side-five synthesis
+on:
+  push:
+    branches: [co-61298-side-five-20261129]
+permissions: {}
+jobs:
+  search:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the exact experiment and install its pinned SAT solver
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          cd source/co-61298-research
+          sha256sum -c SHA256SUMS
+          python3 -m venv "$RUNNER_TEMP/co-61298-venv"
+          "$RUNNER_TEMP/co-61298-venv/bin/python" -m pip install --only-binary=:all: python-sat==1.9.dev25
+      - name: Synthesize a six-gate circuit on the posted table
+        working-directory: source/co-61298-research
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          ulimit -v 1048576
+          ulimit -f 64
+          start=$(date -u +%FT%TZ)
+          set +e
+          PYTHONHASHSEED=0 timeout --kill-after=5s 125s /usr/bin/time -f 'elapsed_seconds=%e peak_rss_kib=%M' \
+            "$RUNNER_TEMP/co-61298-venv/bin/python" -u bounded-process.py --seconds 55 --memory-mib 1024 --log synthesis.log -- "$RUNNER_TEMP/co-61298-venv/bin/python" -u synth.py 31956065 --gates 6 >result.log 2>&1
+          status=$?
+          set -e
+          printf 'started=%s finished=%s exit_status=%s\n' "$start" "$(date -u +%FT%TZ)" "$status"
+          cat result.log
+          cat synthesis.log
+          test "$status" -eq 0 || test "$status" -eq 124
