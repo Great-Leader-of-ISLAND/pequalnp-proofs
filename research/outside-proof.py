@@ -58,6 +58,16 @@ def prospective_pr(script, directory, head, author, files, tree):
     return {key: (directory / f'pr.{key}').read_text().strip() for key in ('file', 'head', 'blob')}
 
 
+def compared_files(changes, head):
+    commits = changes.get('commits', [])
+    files = changes.get('files')
+    if (changes.get('status') not in ('ahead', 'diverged') or not commits
+            or len(commits) != changes.get('total_commits') or commits[-1]['sha'] != head
+            or not isinstance(files, list)):
+        raise SystemExit('GitHub did not return the complete proposed PR comparison.')
+    return files
+
+
 def checker_manifest(output, module, kind, digest):
     lines = output.splitlines()
     accepted = f'ACCEPTED ({kind}): {module};'
@@ -79,6 +89,8 @@ def bind_evidence(live, observed):
             raise SystemExit(f'The verification belongs to different input: {key}.')
     if observed.get('guards') != ['gap', 'imports', 'closure']:
         raise SystemExit('Full upstream source-format checks are missing from the verifier receipt.')
+    if not isinstance(observed.get('outside_imports'), list):
+        raise SystemExit('The verifier receipt has no outside dependency list.')
 
 
 def trusted_signature(commit, outside):
@@ -91,13 +103,16 @@ def trusted_signature(commit, outside):
     root = tree(commit)
     lean = tree(root['lean'][1])
     modules = tree(lean.pop('PEqualNP')[1])
-    modules.pop('Outside', None)
+    outside_entry = modules.pop('Outside', None)
+    outside_tree = tree(outside_entry[1]) if outside else {}
     dependencies = {}
     for name in outside:
         if not re.fullmatch(r'PEqualNP\.Outside\.[A-Za-z0-9_]+', name):
             raise SystemExit('The receipt contains an invalid outside dependency.')
-        path = 'lean/' + name.replace('.', '/') + '.lean'
-        dependencies[name] = gh_json(f'repos/{REPO}/contents/{path}?ref={commit}')['sha']
+        filename = name.rsplit('.', 1)[1] + '.lean'
+        dependencies[name] = outside_tree.get(filename)
+        if dependencies[name] is None:
+            raise SystemExit(f'The trusted outside dependency is missing: {name}.')
     return root['tools'], lean, modules, dependencies
 
 
@@ -155,11 +170,10 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
             if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
                 raise SystemExit('Use the full immutable prospective head.')
             changes = gh_json(f'repos/{FORK}/compare/{upstream}...{pr_head}')
-            if (changes.get('status'), changes.get('total_commits')) != ('ahead', 1) or [c['sha'] for c in changes['commits']] != [pr_head]:
-                raise SystemExit('The proposed branch is not one exact commit above the pinned base.')
+            files = compared_files(changes, pr_head)
             tree = gh_json(f'repos/{FORK}/git/trees/{pr_head}?recursive=1')
             author = gh_json('user')['login']
-            staged = prospective_pr(script, directory, pr_head, author, changes['files'], tree)
+            staged = prospective_pr(script, directory, pr_head, author, files, tree)
             blob = hashlib.sha1(f'blob {len(content)}\0'.encode() + content).hexdigest()
             if staged != {'file': filename, 'head': pr_head, 'blob': blob}:
                 raise SystemExit('The proposed PR does not contain the verified file and bytes.')
@@ -217,7 +231,7 @@ if __name__ == '__main__':
     cli.add_argument('--kind', choices=['check', 'refute', 'reduce'])
     cli.add_argument('--receipt', type=Path)
     cli.add_argument('--verify-run', help='require the shared successful exact-statement fork workflow')
-    cli.add_argument('--pr-head', help='check the shape of an immutable one-file fork commit before opening a PR')
+    cli.add_argument('--pr-head', help='check the shape of an immutable one-file fork head against current main')
     args = cli.parse_args()
     if not re.fullmatch(r'L-[a-z][a-z0-9]*-[0-9]+', args.unit):
         cli.error('expected a desk gap ID, such as L-meta-61299')
