@@ -16,13 +16,13 @@ theorem pendant_three {n : Nat} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (center leaf other : Fin n)
     (incident : G.Adj center leaf) (extra : G.Adj center other) (different : other ≠ leaf)
     (only : ∀ w, G.Adj leaf w → w = center)
-    (remains : ∃ i j, (cut G center).Adj i j)
+    (remains : ∃ i j, (Co3566LeafCover.cut G center).Adj i j)
     (C : Circuit) (isAO : PEqualNP.TopForm.IsAO2 n C)
     (evaluates : circuitFun n C = graphFun G ∅) :
     ∃ D : Circuit, PEqualNP.TopForm.IsAO2 n D ∧
-      circuitFun n D = graphFun (cut G center) ∅ ∧ D.size + 3 ≤ C.size := by
+      circuitFun n D = graphFun (Co3566LeafCover.cut G center) ∅ ∧ D.size + 3 ≤ C.size := by
   classical
-  let H := cut G center
+  let H := Co3566LeafCover.cut G center
   let K : Wire (Rows n) := graphFun H ∅
   let A : Wire (Rows n) := fun b => decide (∃ v, G.Adj center v ∧ v ≠ leaf ∧ b v = true)
   let empty : Rows n := fun _ => false

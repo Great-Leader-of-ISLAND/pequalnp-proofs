@@ -5,7 +5,7 @@ namespace Co3566Pendant
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 open CoAO3143Restriction CoCompile3456 CoChoice3456
 
-def mid (n : Nat) : List (Wire (Rows n × Bool)) := inner :: (free n).map (cut Prod.fst)
+def mid (n : Nat) : List (Wire (Rows n × Bool)) := CoChoice3456.inner :: (free n).map (cut Prod.fst)
 def inputs (n : Nat) : List (Wire ((Rows n × Bool) × Bool)) := leaf :: (mid n).map (cut Prod.fst)
 def assign {n} (x y : Fin n) (u : (Rows n × Bool) × Bool) : Rows n :=
   fun i => if i=x then u.1.2 else if i=y then u.2 else u.1.1 i
@@ -35,11 +35,11 @@ theorem contract {n} (C : Circuit) (ao : PEqualNP.TopForm.IsAO2 n C) (x y : Fin 
   have mc (b : Bool) : con b∈mid n := midEntry (con b) (freeConst n b)
   have raw (i : Fin n) : (fun u => assign x y u i)∈inputs n := by
     by_cases ix : i=x
-    · simpa only [assign,if_pos ix] using (inputEntry inner (List.mem_cons_self : inner∈mid n))
+    · simpa only [assign,if_pos ix,cut,CoChoice3456.inner] using (inputEntry CoChoice3456.inner (List.mem_cons_self : CoChoice3456.inner∈mid n))
     by_cases iy : i=y
-    · simpa only [assign,if_neg ix,if_pos iy] using (List.mem_cons_self : leaf∈inputs n)
+    · simpa only [assign,if_neg ix,if_pos iy,leaf] using (List.mem_cons_self : leaf∈inputs n)
     have first : var i ∈ free n := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_ofFn.mpr ⟨i,rfl⟩))
-    simpa only [assign,if_neg ix,if_neg iy] using inputEntry _ (midEntry _ first)
+    simpa only [assign,if_neg ix,if_neg iy,cut,var] using inputEntry _ (midEntry _ first)
   obtain ⟨k,ys,build,hit,size⟩ := Co3566Lift.build_on C ao (assign x y) (inputs n) raw
     (fun b => inputEntry (con b) (mc b)) _ spec fnc
   have source w (hw : w∈inputs n) : w=leaf ∨ stable setLeaf w := by
@@ -52,7 +52,7 @@ theorem contract {n} (C : Circuit) (ao : PEqualNP.TopForm.IsAO2 n C) (x y : Fin 
     · exact mc b
     · obtain ⟨v,hv,rfl⟩ := List.mem_map.mp h
       exact hv
-  have middle w (hw : w∈mid n) : w=inner ∨ stable setInner w := by
+  have middle w (hw : w∈mid n) : w=CoChoice3456.inner ∨ stable setInner w := by
     rcases List.mem_cons.mp hw with h|h
     · exact Or.inl h
     · obtain ⟨v,_,rfl⟩ := List.mem_map.mp h
