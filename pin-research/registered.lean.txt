@@ -208,6 +208,11 @@ theorem ite_classical {α : Type*} (p : Prop) (h : Decidable p) (a b : α) :
 theorem sum_ones {α : Type*} (s : Finset α) : (∑ _ ∈ s, (1 : ℕ)) = s.card := by
   simp
 
+theorem function_univ {c q : ℕ} (enumeration : Fintype (Fin c → Fin q)) :
+    @Finset.univ (Fin c → Fin q) enumeration = (Finset.univ : Finset (Fin c → Fin q)) := by
+  ext f
+  constructor <;> intro _ <;> apply Finset.mem_univ
+
 def Legal {c m q : ℕ} (view : Fin m → Finset (Fin c)) (f : Fin c → Fin q) : Prop :=
   ∀ j, Set.InjOn f (↑(view j) : Set (Fin c))
 
@@ -1156,7 +1161,7 @@ theorem PEqualNP.Outside.L_meta_61200 :
       w ab balanced g d
     simpa only [PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
       PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.weight,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
-      PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical] using result
+      PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ] using result
   · let view := PEqualNP.Outside.L_meta_61200_aux.Windows.view q k
     let port := PEqualNP.Outside.L_meta_61200_aux.Windows.port q k
     refine ⟨PEqualNP.Outside.L_meta_61200_aux.Windows.len q k,k,view,port,?_,?_,?_⟩
@@ -1176,19 +1181,21 @@ theorem PEqualNP.Outside.L_meta_61200 :
         refine ⟨f, PEqualNP.Outside.L_meta_61200_aux.Count.mem_assignments.mpr ⟨legal,fun u => Or.inl (color u),?_⟩⟩
         have empty : PEqualNP.Outside.L_meta_61200_aux.Count.changed port a b (fun _ => true) f = ∅ := by
           ext u
-          simp [PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,color]
+          simp [PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,port,color]
         simp [empty]
       constructor
       · simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
           PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-          PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
+          PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
+          PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
       · intro g positive d
         have pos : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b g 0).card := by
           simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
             PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-            PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
+            PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
+            PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
         simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
           PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
-          PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,
+          PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,PEqualNP.Outside.L_meta_61200_aux.Count.function_univ,Finset.prod_const_one,
           PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using
           PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d
