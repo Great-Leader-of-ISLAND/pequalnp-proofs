@@ -606,8 +606,6 @@ noncomputable def deskGains {n : ℕ} (E : Finset (Fin n × Fin n)) : Finset (Fi
 theorem count_agrees {n : ℕ} (E : Board (Fin n)) : deskCount E = (matchings E).card := by
   unfold deskCount
   congr 1
-  ext σ
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_matches, Valid]
 
 private theorem insert_agrees {n : ℕ} (E : Board (Fin n)) (e : Fin n × Fin n) :
     (letI : ∀ P : Prop, Decidable P := Classical.propDecidable; insert e E) = insert e E := by
