@@ -205,6 +205,9 @@ theorem ite_classical {α : Type*} (p : Prop) (h : Decidable p) (a b : α) :
     @ite α p h a b = @ite α p (Classical.propDecidable p) a b := by
   by_cases hp : p <;> simp [hp]
 
+theorem sum_ones {α : Type*} (s : Finset α) : (∑ _ ∈ s, (1 : ℕ)) = s.card := by
+  simp
+
 def Legal {c m q : ℕ} (view : Fin m → Finset (Fin c)) (f : Fin c → Fin q) : Prop :=
   ∀ j, Set.InjOn f (↑(view j) : Set (Fin c))
 
@@ -1178,16 +1181,14 @@ theorem PEqualNP.Outside.L_meta_61200 :
       constructor
       · simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
           PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-          PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,Finset.sum_const,nsmul_eq_mul,
-          mul_one] using positive
+          PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
       · intro g positive d
         have pos : 0 < (PEqualNP.Outside.L_meta_61200_aux.Count.assignments view port a b g 0).card := by
           simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
             PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,
-            PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,Finset.sum_const,nsmul_eq_mul,
-            mul_one] using positive
+            PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using positive
         simpa only [view,port,PEqualNP.Outside.L_meta_61200_aux.Count.assignments,PEqualNP.Outside.L_meta_61200_aux.Count.changed,PEqualNP.Outside.L_meta_61200_aux.Count.Legal,
           PEqualNP.Outside.L_meta_61200_aux.Count.Uses,PEqualNP.Outside.L_meta_61200_aux.Count.wanted,PEqualNP.Outside.L_meta_61200_aux.Count.coefficient,
           PEqualNP.Outside.L_meta_61200_aux.Count.filter_classical,PEqualNP.Outside.L_meta_61200_aux.Count.ite_classical,Finset.prod_const_one,
-          Finset.sum_const,nsmul_eq_mul,mul_one] using
+          PEqualNP.Outside.L_meta_61200_aux.Count.sum_ones] using
           PEqualNP.Outside.L_meta_61200_aux.Equality.exact_count q k hq a b ab g pos d

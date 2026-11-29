@@ -51,3 +51,15 @@ jobs:
           env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2
           timeout 720 /usr/bin/time -f 'checker_seconds=%e rss_kib=%M'
           node tools/check-lean.mjs lean/PEqualNP/Outside/L_meta_61200.lean original-statement.txt check
+      - name: Read complete Lean diagnostics after a failed check
+        if: failure()
+        working-directory: project/lean
+        timeout-minutes: 2
+        run: |
+          ulimit -f 128
+          set +e
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+            env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=2 \
+            timeout 75 lake build PEqualNP.Outside.L_meta_61200 > "$RUNNER_TEMP/lean-diagnostics.log" 2>&1
+          tail -100 "$RUNNER_TEMP/lean-diagnostics.log"
