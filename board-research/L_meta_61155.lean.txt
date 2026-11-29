@@ -350,8 +350,11 @@ theorem divide {n : ℕ} (X Y W : Board n) (A B : Shore n)
     let embedTarget (x : ↥(A \ U)) : ↥(complSet B) := ⟨(e (embedSource x)).val,target x⟩
     have inj : Function.Injective embedTarget := by
       intro i j eq
-      have h : embedSource i = embedSource j := e.injective (Subtype.ext (congrArg Subtype.val eq))
-      exact Subtype.ext (congrArg Subtype.val h)
+      have hv : (e (embedSource i)).val = (e (embedSource j)).val :=
+        congrArg (fun v : ↥(complSet B) => v.val) eq
+      have h : embedSource i = embedSource j := e.injective (Subtype.ext hv)
+      have ht : i.val = j.val := congrArg (fun v : ↥(complSet U) => v.val) h
+      exact Subtype.ext ht
     have capacity : (A \ U).card ≤ (complSet B).card := by
       simpa only [Fintype.card_coe] using Fintype.card_le_of_injective embedTarget inj
     rw [Finset.card_sdiff_of_subset uA, complSet, Finset.card_sdiff_of_subset (Finset.subset_univ B)] at capacity
@@ -677,6 +680,14 @@ theorem compare {n : ℕ} (A B : Shore n) (X X' : Board n) :
       · rintro ⟨p,hp,hx,he⟩
         exact ⟨p,hp,(agree _ _ ((mem_keySet _ _ _).mp hp)).mpr hx,he⟩
 
+private theorem one_cell_filter {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (key : α → β) (z : α) : (({z} : Finset α).filter (fun v => key v = key z)).card = 1 := by
+  apply Finset.card_eq_one.mpr
+  refine ⟨z,?_⟩
+  ext v
+  simp only [Finset.mem_filter, Finset.mem_singleton]
+  exact ⟨And.left,fun equal => ⟨equal,congrArg key equal⟩⟩
+
 theorem singleton_piece {n : ℕ} (X : Board n) (i j : Fin n) :
     0 < (pieces X {i} {j}).card ↔ (i,j) ∈ X := by
   constructor
@@ -702,11 +713,11 @@ theorem singleton_piece {n : ℕ} (X : Board n) (i j : Fin n) :
     · intro u hu
       have equal : u = i := Finset.mem_singleton.mp hu
       subst u
-      simp
+      exact one_cell_filter Prod.fst (i,j)
     · intro u hu
       have equal : u = j := Finset.mem_singleton.mp hu
       subst u
-      simp
+      exact one_cell_filter Prod.snd (i,j)
 
 def Recovers {n : ℕ} (A B : Shore n) : Prop :=
   ∀ X X' : Board n, X ⊆ A ×ˢ B → X' ⊆ A ×ˢ B →
@@ -775,7 +786,8 @@ private theorem missing_fits {n : ℕ} (A B U V : Shore n) (a b : Fin n)
     intro i
     refine Finset.mem_erase.mpr ⟨?_,complete_fits good.1 good.2.1 e i⟩
     intro key
-    exact ina ((congrArg Prod.fst key) ▸ i.property)
+    have eq : i.val = a := congrArg Prod.fst key
+    exact ina (eq ▸ i.property)
 
 theorem indistinguishable {n : ℕ} (A B : Shore n) (large : 1 < A.card+B.card-n) :
     ∃ X X' : Board n, X ⊆ A ×ˢ B ∧ X' ⊆ A ×ˢ B ∧
