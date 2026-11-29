@@ -1,0 +1,22 @@
+letI : ∀ P : Prop, Decidable P := Classical.propDecidable
+∀ (n : Nat) (A B : Finset (Fin n)),
+  let I := Fin n
+  let M := Finset (I × I)
+  let block := A ×ˢ B
+  let q := A.card+B.card-n
+  let P := fun (X Y : M) => (Finset.univ.filter (fun π : Equiv.Perm I =>
+    ∀ i, (i,π i) ∈ (X ∩ block) ∪ (Y \ block))).card
+  let K := fun (X : M) (U V : Finset I) =>
+    ((U ×ˢ V).powerset.filter (fun W => W ⊆ X ∧
+      (∀ i ∈ U, (W.filter (fun e => e.1 = i)).card = 1) ∧
+      (∀ j ∈ V, (W.filter (fun e => e.2 = j)).card = 1))).card
+  let admiss := fun (U V : Finset I) => U ⊆ A ∧ V ⊆ B ∧ U.card = V.card ∧ q ≤ U.card
+  (∀ U V, admiss U V → ∃ Y : M, Disjoint Y block ∧ ∀ X, P X Y = K X U V) ∧
+  (∀ X X' : M,
+    ((∀ Y, P X Y = P X' Y) ↔ ∀ U V, admiss U V → K X U V = K X' U V) ∧
+    ((∀ Y, (0 < P X Y ↔ 0 < P X' Y)) ↔
+      ∀ U V, admiss U V → (0 < K X U V ↔ 0 < K X' U V))) ∧
+  ((∀ X X' : M, X ⊆ block → X' ⊆ block →
+    (∀ Y, (0 < P X Y ↔ 0 < P X' Y)) → X = X') ↔ q ≤ 1) ∧
+  (1 < q → ∃ X X' : M, X ⊆ block ∧ X' ⊆ block ∧
+    (∀ Y, (0 < P X Y ↔ 0 < P X' Y)) ∧ ∃ Y, P X Y ≠ P X' Y)
