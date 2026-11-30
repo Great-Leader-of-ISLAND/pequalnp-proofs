@@ -2,6 +2,7 @@
 """Assemble an outside proof and enforce format and exact-statement verification."""
 
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import hashlib
@@ -11,6 +12,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 
 REPO = 'open-goat/pequalnp-proofs'
@@ -44,8 +46,45 @@ def gh_json(endpoint):
     return json.loads(subprocess.check_output(['gh', 'api', endpoint], timeout=25))
 
 
+def compare_endpoint(base, head):
+    owner = REPO.split('/', 1)[0]
+    fork_owner = FORK.split('/', 1)[0]
+    return f'repos/{REPO}/compare/{owner}:{base}...{fork_owner}:{head}'
+
+
+def gh_compare_json(endpoint):
+    """Retry one explicit 404 for the same immutable comparison within its original budget."""
+    command = ['gh', 'api', endpoint]
+    deadline = time.monotonic() + 25
+    try:
+        return json.loads(subprocess.check_output(command, stderr=subprocess.PIPE, timeout=25))
+    except subprocess.CalledProcessError as error:
+        if not re.search(rb'\(HTTP 404\)(?:\r?\n|$)', error.stderr or b''):
+            raise
+        if deadline - time.monotonic() <= 1:
+            raise
+        time.sleep(1)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise
+        return json.loads(subprocess.check_output(command, stderr=subprocess.PIPE, timeout=remaining))
+
+
 def raw_file(repo, commit, path):
-    return fetch(f'https://raw.githubusercontent.com/{repo}/{commit}/{path}')
+    if not re.fullmatch(r'[0-9a-f]{40}', commit):
+        raise SystemExit('Use an immutable commit to read trusted repository content.')
+    entry = gh_json(f'repos/{repo}/contents/{path}?ref={commit}')
+    if (not isinstance(entry, dict) or entry.get('type') != 'file' or entry.get('path') != path
+            or entry.get('encoding') != 'base64' or not isinstance(entry.get('content'), str)
+            or type(entry.get('size')) is not int or not 0 <= entry['size'] <= 1_000_000):
+        raise SystemExit('GitHub did not return bounded, encoded content for the trusted file.')
+    try:
+        content = base64.b64decode(''.join(entry['content'].splitlines()), validate=True)
+    except ValueError:
+        raise SystemExit('GitHub returned invalid encoding for the trusted file.') from None
+    if len(content) != entry['size'] or git_blob_sha(content) != entry.get('sha'):
+        raise SystemExit('GitHub content does not match the trusted file blob.')
+    return content
 
 
 def independent_reads(*reads):
@@ -56,6 +95,10 @@ def independent_reads(*reads):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def git_blob_sha(data):
+    return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
 
 
 def prospective_pr(script, directory, head, author, files, tree):
@@ -193,7 +236,7 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
     if pr_head:
         if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
             raise SystemExit('Use the full immutable prospective head.')
-        reads.extend([partial(gh_json, f'repos/{FORK}/compare/{upstream}...{pr_head}'),
+        reads.extend([partial(gh_compare_json, compare_endpoint(upstream, pr_head)),
                       partial(gh_json, f'repos/{FORK}/git/trees/{pr_head}?recursive=1'),
                       partial(gh_json, 'user')])
     guard, row, *prospective = independent_reads(*reads)
@@ -209,9 +252,11 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         staged = {}
         if pr_head:
             changes, tree, account = prospective
+            if (changes.get('base_commit') or {}).get('sha') != upstream:
+                raise SystemExit('GitHub returned a different comparison base.')
             files = compared_files(changes, pr_head)
             staged = prospective_pr(script, directory, pr_head, account['login'], files, tree)
-            blob = hashlib.sha1(f'blob {len(content)}\0'.encode() + content).hexdigest()
+            blob = git_blob_sha(content)
             if staged != {'file': filename, 'head': pr_head, 'blob': blob}:
                 raise SystemExit('The proposed PR does not contain the verified file and bytes.')
         extra_kind = [requested_kind] if requested_kind else []
