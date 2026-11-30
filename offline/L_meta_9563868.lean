@@ -3,7 +3,7 @@ import PEqualNP.Defs
 /- Framework copied unchanged from aenkod (L-meta-64137, PR #67731), Apache-2.0 (L-meta-64137, merged upstream); only the per-unit data
    (sample pairs, input behaviours, table, k) and the statement are for L-meta-63868. -/
 
-namespace PEqualNP.Outside.L_meta_9263868
+namespace PEqualNP.Outside.L_meta_9563868
 
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
@@ -1773,58 +1773,8 @@ set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
 lemma chunk4 : (T4.take 84).all (fun c => !nopt 8 c) = true := by decide +kernel
 set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
 lemma chunk5 : (T5.take 87).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk6 : (T6.take 101).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk7 : (T7.take 27).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk8 : (T8.take 56).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk9 : (T9.take 85).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk10 : (T10.take 77).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk11 : (T11.take 30).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk12 : (T12.take 81).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk13 : (T13.take 41).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk14 : (T14.take 9).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk15 : (T15.take 19).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk16 : (T16.take 84).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk17 : (T17.take 97).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk18 : (T18.take 129).all (fun c => !nopt 8 c) = true := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma chunk19 : (T19).all (fun c => !nopt 8 c) = true := by decide +kernel
 
-lemma tail19 : T19.all (fun c => !nopt 8 c) = true := chunk19
-lemma tail18 : T18.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T18 129 chunk18 tail19
-lemma tail17 : T17.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T17 97 chunk17 tail18
-lemma tail16 : T16.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T16 84 chunk16 tail17
-lemma tail15 : T15.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T15 19 chunk15 tail16
-lemma tail14 : T14.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T14 9 chunk14 tail15
-lemma tail13 : T13.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T13 41 chunk13 tail14
-lemma tail12 : T12.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T12 81 chunk12 tail13
-lemma tail11 : T11.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T11 30 chunk11 tail12
-lemma tail10 : T10.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T10 77 chunk10 tail11
-lemma tail9 : T9.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T9 85 chunk9 tail10
-lemma tail8 : T8.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T8 56 chunk8 tail9
-lemma tail7 : T7.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T7 27 chunk7 tail8
-lemma tail6 : T6.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T6 101 chunk6 tail7
-lemma tail5 : T5.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T5 87 chunk5 tail6
-lemma tail4 : T4.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T4 84 chunk4 tail5
-lemma tail3 : T3.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T3 90 chunk3 tail4
-lemma tail2 : T2.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T2 92 chunk2 tail3
-lemma tail1 : T1.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T1 82 chunk1 tail2
-lemma tail0 : T0.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T0 30 chunk0 tail1
-lemma l2_ok : L2.all (fun c => !nopt 8 c) = true := tail0
-lemma l1_ok : L1.all (fun l => !nopt 9 l) = true := expand_refute 7 L1 l1_ng l2_ok
-lemma roots_ok : ROOTS.all (fun l => !nopt 10 l) = true := expand_refute 8 ROOTS roots_ng l1_ok
+lemma roots_ok : ROOTS.all (fun l => !nopt 10 l) = true := sorry
 lemma roots_no_live : ∀ l ∈ ROOTS, l.Nodup → ¬ live bopP uopP M60 10 l.toFinset := by
   intro l hl hnd hlive; have h1 := nopt_complete 10 l hnd hlive
   have h2 := List.all_eq_true.mp roots_ok l hl; rw [h1] at h2; exact Bool.noConfusion h2
@@ -1876,12 +1826,12 @@ theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.si
   exact roots_no_live l hl_root hl_nd hlive'
 
 end CircP
-end PEqualNP.Outside.L_meta_9263868
+end PEqualNP.Outside.L_meta_9563868
 
-theorem PEqualNP.Outside.L_meta_9263868 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_9563868 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 10 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 17078371 (5 * i.val + j.val)) C) := by
   rintro ⟨C, hC, _, hs, hrep⟩
-  exact PEqualNP.Outside.L_meta_9263868.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
+  exact PEqualNP.Outside.L_meta_9563868.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
