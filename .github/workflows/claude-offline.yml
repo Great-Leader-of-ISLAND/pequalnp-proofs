@@ -46,7 +46,7 @@ jobs:
           for f in ../../self/offline/*.lean; do
             b=$(basename "$f" .lean); m="PEqualNP.Outside.$b"
             echo "== $m"
-            if sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups env HOME="$HOME" PATH="$PATH" timeout --kill-after=8s 1200 /usr/bin/time -f "RESULT $m module_seconds=%e rss_kib=%M" lake build "$m"; then
+            if sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups taskset -c 0-1 env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 timeout --kill-after=8s 1200 /usr/bin/time -f "RESULT $m module_seconds=%e rss_kib=%M" lake build "$m"; then
               { printf 'import %s\n' "$m"; printf 'example : '; cat "../../self/offline/$b.stmt"; printf ' := %s\n' "$m"; printf '#print axioms %s\n' "$m"; } > /tmp/Chk.lean
               if lake env lean /tmp/Chk.lean; then echo "RESULT $m OK"; else echo "RESULT $m STATEMENT_MISMATCH"; fi
             else

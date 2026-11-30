@@ -1,9 +1,9 @@
 import PEqualNP.Defs
 
 /- Framework copied unchanged from aenkod (L-meta-64137, PR #67731), Apache-2.0 (L-meta-64137, merged upstream); only the per-unit data
-   (sample pairs, input behaviours, table, k) and the statement are for L-meta-9163868. -/
+   (sample pairs, input behaviours, table, k) and the statement are for L-meta-63868. -/
 
-namespace PEqualNP.Outside.L_meta_9163868
+namespace PEqualNP.Outside.L_meta_9363868
 
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
@@ -221,11 +221,11 @@ end Lists
 
 section FastP
 
-def P : ℕ := 63
-def M60 : ℕ := 9223372036854775807
-def P60 : ℕ := 9223372036854775808
-def M2 : ℕ := 85070591730234615865843651857942052863
-def NGOAL : ℕ := 85070591730234615856620279821087277056
+def P : ℕ := 52
+def M60 : ℕ := 4503599627370495
+def P60 : ℕ := 4503599627370496
+def M2 : ℕ := 20282409603651670423947251286015
+def NGOAL : ℕ := 20282409603651665920347623915520
 def NT : Bool := false
 
 lemma hM60_def : M60 = 2 ^ P - 1 := by decide +kernel
@@ -1472,7 +1472,7 @@ theorem testBit_enc (l : List Bool) (i : ℕ) : (enc l).testBit i = l.getD i fal
       · simp
       · simp; omega
 
-def rows2P : List (Fin 5 × Fin 5) := [(0,0),(0,0),(0,0),(0,0),(0,0),(0,1),(0,1),(0,1),(0,1),(0,1),(1,0),(1,0),(1,0),(1,0),(1,0),(1,1),(1,1),(1,1),(1,1),(1,1),(2,1),(2,1),(2,1),(2,1),(2,1),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(3,0),(3,0),(3,0),(3,0),(3,0),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,2),(0,3),(0,4),(2,0),(4,0),(0,2),(0,3),(0,4),(3,1),(4,1),(1,2),(1,3),(1,4),(2,0),(4,0),(1,2),(1,3),(1,4),(3,1),(4,1),(2,0),(2,3),(2,4),(3,1),(4,1),(0,2),(1,2),(2,0),(2,3),(2,4),(3,2),(4,2),(2,0),(3,1),(3,2),(3,4),(4,0),(0,3),(1,3),(2,3),(3,1),(3,2),(3,4),(4,3),(0,4),(1,4),(2,4),(3,4),(4,0),(4,1),(4,2),(4,3),(1,2),(1,3),(1,4),(2,3),(2,4),(3,1),(3,2),(3,4),(4,1),(4,2),(4,3)]
+def rows2P : List (Fin 5 × Fin 5) := [(0,0),(0,0),(0,0),(0,0),(0,0),(0,1),(0,1),(0,1),(0,1),(0,1),(1,0),(1,0),(1,0),(1,0),(1,0),(1,1),(1,1),(1,1),(1,1),(1,1),(2,1),(2,1),(2,1),(2,1),(2,1),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(3,0),(3,0),(3,0),(3,0),(3,0),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(0,2),(0,3),(0,4),(2,0),(4,0),(0,2),(0,3),(0,4),(3,1),(4,1),(1,2),(1,3),(1,4),(2,0),(4,0),(1,2),(1,3),(1,4),(3,1),(4,1),(2,0),(2,3),(2,4),(3,1),(4,1),(0,2),(1,2),(2,0),(2,3),(2,4),(3,2),(4,2),(2,0),(3,1),(3,2),(3,4),(4,0),(0,3),(1,3),(2,3),(3,1),(3,2),(3,4),(4,3),(0,4),(1,4),(2,4),(3,4),(4,0),(4,1),(4,2),(4,3)]
 def oneRow (p : Fin 5 × Fin 5) : List Bool := PEqualNP.Represents.oneEach p.1 p.2
 def X2P : List (List Bool) := rows2P.map oneRow
 
@@ -1713,7 +1713,7 @@ theorem to_buildP (gs : List Gate) (hg : ∀ g ∈ gs, okGateN g) :
       exact Or.inr (Or.inr ⟨a, ha, z, hz,
         ih (fun g hg' => hg g (List.mem_cons_of_mem _ hg')) (L + 1) _ (insert z av) hl' hN' hinv' o ho⟩)
 
-def INP2P : List ℕ := [0x81001000073fff00000000003ff,0x80088408300c7ff0001f00007c1f,0x3810200201ce0000000000000ffc00,0xc020409c38100400000000fff00000,0x4a07a0410210842000ff00000000000,0x70043872042008000000fff00000000,0x901008100c601800000000001ff83e0,0x120a01026300421080000000fe000000,0x205404700810842100000fe000000000,0x3807840840842108000ff00000000000]
+def INP2P : List ℕ := [0x1020020000e700000000003ff,0x204004039c0000000000ffc00,0x40813870200800000fff00000,0x870e4084010000fff00000000,0xf40820421084ff00000000000,0x10011081060180001f00007c1f,0x20102018c03000000001ff83e0,0x40204c600842100000fe000000,0x808e01021084200fe000000000,0xf081081084210ff00000000000]
 def okRoot (l : List ℕ) : Bool :=
   !l.isEmpty && Nat.ble l.length (10 + 1) &&
     Nat.beq (ncuts (NT && !Nat.beq l.length (10 + 1)) l) M60 &&
@@ -1728,8 +1728,55 @@ lemma hINP2P_cov : (List.range 10).all (fun i =>
     Nat.beq x 0 || Nat.beq x M2 || INP2P.contains x) = true := by decide +kernel
 lemma hGOAL_eq : enc (rows2P.map (fun p => (17078371 : ℕ).testBit (5 * p.1.val + p.2.val))) = M60 := by decide +kernel
 
+theorem all_split {β : Type} (f : β → Bool) (L : List β) (n : ℕ)
+    (h1 : (L.take n).all f = true) (h2 : (L.drop n).all f = true) : L.all f = true := by
+  rw [← List.take_append_drop n L, List.all_append, h1, h2, Bool.and_self]
+
+def L1 : List (List ℕ) := expand 9 ROOTS
+def L2 : List (List ℕ) := expand 8 L1
+
 set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma roots_ok : ROOTS.all (fun l => !nopt 10 l) = true := by decide +kernel
+lemma roots_ng : ROOTS.all (fun ws => !(ws == [M60])) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma l1_ng : L1.all (fun ws => !(ws == [M60])) = true := by decide +kernel
+
+def T0 : List (List ℕ) := L2
+def T1 : List (List ℕ) := T0.drop 159
+def T2 : List (List ℕ) := T1.drop 215
+def T3 : List (List ℕ) := T2.drop 204
+def T4 : List (List ℕ) := T3.drop 119
+def T5 : List (List ℕ) := T4.drop 162
+def T6 : List (List ℕ) := T5.drop 109
+def T7 : List (List ℕ) := T6.drop 104
+
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk0 : (T0.take 159).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk1 : (T1.take 215).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk2 : (T2.take 204).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk3 : (T3.take 119).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk4 : (T4.take 162).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk5 : (T5.take 109).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk6 : (T6.take 104).all (fun c => !nopt 8 c) = true := by decide +kernel
+set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
+lemma chunk7 : (T7).all (fun c => !nopt 8 c) = true := by decide +kernel
+
+lemma tail7 : T7.all (fun c => !nopt 8 c) = true := chunk7
+lemma tail6 : T6.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T6 104 chunk6 tail7
+lemma tail5 : T5.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T5 109 chunk5 tail6
+lemma tail4 : T4.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T4 162 chunk4 tail5
+lemma tail3 : T3.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T3 119 chunk3 tail4
+lemma tail2 : T2.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T2 204 chunk2 tail3
+lemma tail1 : T1.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T1 215 chunk1 tail2
+lemma tail0 : T0.all (fun c => !nopt 8 c) = true := all_split (fun c => !nopt 8 c) T0 159 chunk0 tail1
+lemma l2_ok : L2.all (fun c => !nopt 8 c) = true := tail0
+lemma l1_ok : L1.all (fun l => !nopt 9 l) = true := expand_refute 7 L1 l1_ng l2_ok
+lemma roots_ok : ROOTS.all (fun l => !nopt 10 l) = true := expand_refute 8 ROOTS roots_ng l1_ok
 lemma roots_no_live : ∀ l ∈ ROOTS, l.Nodup → ¬ live bopP uopP M60 10 l.toFinset := by
   intro l hl hnd hlive; have h1 := nopt_complete 10 l hnd hlive
   have h2 := List.all_eq_true.mp roots_ok l hl; rw [h1] at h2; exact Bool.noConfusion h2
@@ -1781,12 +1828,12 @@ theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.si
   exact roots_no_live l hl_root hl_nd hlive'
 
 end CircP
-end PEqualNP.Outside.L_meta_9163868
+end PEqualNP.Outside.L_meta_9363868
 
-theorem PEqualNP.Outside.L_meta_9163868 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_9363868 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
   C.size ≤ 10 ∧
   PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 17078371 (5 * i.val + j.val)) C) := by
   rintro ⟨C, hC, _, hs, hrep⟩
-  exact PEqualNP.Outside.L_meta_9163868.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
+  exact PEqualNP.Outside.L_meta_9363868.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
