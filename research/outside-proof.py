@@ -23,7 +23,7 @@ WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
 AUTHORITY = '.github/workflows/authoritative.yml'
 # Reaudit its required calls and the shared workflow before accepting a new upstream revision.
-REVIEWED_AUTHORITY_SHA256 = '44feb907ff39b33530c9c417e51c48181b3adee24ba772acf121225795ba7552'
+REVIEWED_AUTHORITY_SHA256 = 'bc3983782c328d70fb3ecc09d204903715a4524dfabe31d175c2196885f20433'
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
@@ -181,6 +181,8 @@ def trusted_signature(commit, outside):
         return {item['path']: (item['mode'], item['sha']) for item in result['tree']}
 
     root = tree(commit)
+    github = tree(root['.github'][1])
+    base_verify = tree(github['scripts'][1])['base-verify.mjs']
     lean = tree(root['lean'][1])
     modules = tree(lean.pop('PEqualNP')[1])
     outside_entry = modules.pop('Outside', None)
@@ -193,7 +195,7 @@ def trusted_signature(commit, outside):
         dependencies[name] = outside_tree.get(filename)
         if dependencies[name] is None:
             raise SystemExit(f'The trusted outside dependency is missing: {name}.')
-    return root['tools'], lean, modules, dependencies
+    return root['tools'], base_verify, lean, modules, dependencies
 
 
 def read_run_receipt(run_id, filename, file):

@@ -30,6 +30,7 @@ jobs:
           file=$(jq -er '.file | select(test("^lean/PEqualNP/Outside/[LV]_[A-Za-z0-9_]+\\.lean$"))' "$meta")
           candidate="source/research/$(basename "$file")"
           script=project/.github/scripts/outside-guard.mjs
+          base_verify=project/.github/scripts/base-verify.mjs
           digest() { sha256sum "$1" | cut -d ' ' -f 1; }
           test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
           test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
@@ -45,7 +46,9 @@ jobs:
           guard gap control/gap.json "$unit" "$file" control "$kind"
           test "$(cat control/gap.kind)" = "$kind"
           test "$(cat control/checker.kind)" = "$kind"
+          test "$(node "$base_verify" on-tree project "$file")" = absent
           guard imports "$candidate" control/imports.json "$file" "$kind"
+          node "$base_verify" materialise project listed control/imports.json
           guard closure project control/imports.json "$file" control "$kind"
           test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
           test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
