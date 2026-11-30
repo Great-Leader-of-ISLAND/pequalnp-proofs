@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -22,7 +23,7 @@ WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
 AUTHORITY = '.github/workflows/authoritative.yml'
 # Reaudit its required calls and the shared workflow before accepting a new upstream revision.
-REVIEWED_AUTHORITY_SHA256 = 'ae80a199955408447d865f0180f8e4ccb298f0c428677d425a0b550a7a561e97'
+REVIEWED_AUTHORITY_SHA256 = '44feb907ff39b33530c9c417e51c48181b3adee24ba772acf121225795ba7552'
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
@@ -101,13 +102,37 @@ def git_blob_sha(data):
     return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
 
 
-def prospective_pr(script, directory, head, author, files, tree):
-    # The destination and open state describe the proposed PR. Files and tree come from GitHub.
+def read_head_entry(directory, head, files):
+    if not re.fullmatch(r'[0-9a-f]{40}', head):
+        raise SystemExit('Use the full immutable prospective head.')
+    name = files[0].get('filename') if len(files) == 1 and isinstance(files[0], dict) else None
+    if not isinstance(name, str) or not re.fullmatch(r'lean/PEqualNP/Outside/[A-Za-z0-9_]+\.lean', name):
+        return b''
+
+    repository = directory / 'head'
+    git = ['git', '-C', str(repository)]
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+    try:
+        subprocess.run(['git', 'init', '-q', str(repository)], env=env, check=True, timeout=5)
+        subprocess.run([*git, 'remote', 'add', 'origin', f'https://github.com/{FORK}.git'],
+                       env=env, check=True, timeout=5)
+        subprocess.run([*git, 'fetch', '-q', '--no-tags', '--depth', '1', '--filter=blob:none', 'origin', head],
+                       env=env, check=True, timeout=30)
+        return subprocess.check_output([
+            *git, '--literal-pathspecs', 'ls-tree', '--full-tree', '-l', '-z', head, '--', name,
+        ], env=env, timeout=15)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        raise SystemExit('Could not read the proposed head entry from the fork. Preflight stopped.') from None
+
+
+def prospective_pr(script, directory, head, author, files, entry):
+    # The destination and open state describe the proposed PR. Files and the literal entry come from the actual head.
     draft = {'state': 'open', 'base': {'repo': {'full_name': REPO}, 'ref': 'main'},
              'head': {'sha': head}, 'user': {'login': author}, 'changed_files': len(files)}
-    inputs = [directory / (name + '.json') for name in ('prospective-pr', 'files', 'tree')]
-    for path, value in zip(inputs, (draft, files, tree)):
+    inputs = [directory / 'prospective-pr.json', directory / 'files.json', directory / 'entry.lstree']
+    for path, value in zip(inputs[:2], (draft, files)):
         path.write_text(json.dumps(value))
+    inputs[2].write_bytes(entry)
     run_guard(script, 'pr', *inputs, REPO, 'main', directory)
     return {key: (directory / f'pr.{key}').read_text().strip() for key in ('file', 'head', 'blob')}
 
@@ -237,7 +262,6 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
             raise SystemExit('Use the full immutable prospective head.')
         reads.extend([partial(gh_compare_json, compare_endpoint(upstream, pr_head)),
-                      partial(gh_json, f'repos/{FORK}/git/trees/{pr_head}?recursive=1'),
                       partial(gh_json, 'user')])
     guard, row, *prospective = independent_reads(*reads)
     content = proof.read_bytes()
@@ -251,11 +275,12 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         frozen.write_bytes(content)
         staged = {}
         if pr_head:
-            changes, tree, account = prospective
+            changes, account = prospective
             if (changes.get('base_commit') or {}).get('sha') != upstream:
                 raise SystemExit('GitHub returned a different comparison base.')
             files = compared_files(changes, pr_head)
-            staged = prospective_pr(script, directory, pr_head, account['login'], files, tree)
+            entry = read_head_entry(directory, pr_head, files)
+            staged = prospective_pr(script, directory, pr_head, account['login'], files, entry)
             blob = git_blob_sha(content)
             if staged != {'file': filename, 'head': pr_head, 'blob': blob}:
                 raise SystemExit('The proposed PR does not contain the verified file and bytes.')
