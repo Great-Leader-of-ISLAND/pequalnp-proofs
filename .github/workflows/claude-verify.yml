@@ -17,6 +17,7 @@ jobs:
           git -C source checkout -q --detach FETCH_HEAD
           base=$(jq -er '.base | select(test("^[0-9a-f]{40}$"))' source/research/verification.json)
           git init -q project
+          git -C project sparse-checkout set --no-cone '/*'
           git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$base"
           git -C project checkout -q --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$base"
