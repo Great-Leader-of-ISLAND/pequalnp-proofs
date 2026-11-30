@@ -1,9 +1,9 @@
 import PEqualNP.Defs
 
 /- Framework copied unchanged from aenkod (L-meta-64137, PR #67731), Apache-2.0 (L-meta-64137, merged upstream); only the per-unit data
-   (sample pairs, input behaviours, table, k) and the statement are for L-meta-9064179. -/
+   (sample pairs, input behaviours, table, k) and the statement are for L-meta-9163868. -/
 
-namespace PEqualNP.Outside.L_meta_9064179
+namespace PEqualNP.Outside.L_meta_9163868
 
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
@@ -221,11 +221,11 @@ end Lists
 
 section FastP
 
-def P : ℕ := 48
-def M60 : ℕ := 281474976710655
-def P60 : ℕ := 281474976710656
-def M2 : ℕ := 79228162514264337593543950335
-def NGOAL : ℕ := 79228162514264056118567239680
+def P : ℕ := 63
+def M60 : ℕ := 9223372036854775807
+def P60 : ℕ := 9223372036854775808
+def M2 : ℕ := 85070591730234615865843651857942052863
+def NGOAL : ℕ := 85070591730234615856620279821087277056
 def NT : Bool := false
 
 lemma hM60_def : M60 = 2 ^ P - 1 := by decide +kernel
@@ -1472,7 +1472,7 @@ theorem testBit_enc (l : List Bool) (i : ℕ) : (enc l).testBit i = l.getD i fal
       · simp
       · simp; omega
 
-def rows2P : List (Fin 5 × Fin 5) := [(0,0),(0,0),(0,0),(0,1),(0,1),(0,1),(0,1),(0,1),(1,0),(1,0),(1,0),(1,1),(1,1),(1,1),(1,1),(1,1),(2,0),(2,0),(2,1),(2,1),(2,1),(2,1),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(3,0),(3,0),(3,0),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(4,0),(4,0),(4,0),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(0,2),(0,3),(0,4),(0,2),(0,3),(0,4),(3,1),(4,1),(1,2),(1,3),(1,4),(1,2),(1,3),(1,4),(3,1),(4,1),(2,3),(2,4),(2,3),(2,4),(3,1),(4,1),(0,2),(1,2),(2,3),(2,4),(3,2),(4,2),(3,1),(3,2),(3,4),(0,3),(1,3),(2,3),(3,1),(3,2),(3,4),(4,3),(4,1),(4,2),(4,3),(0,4),(1,4),(2,4),(3,4),(4,1),(4,2),(4,3)]
+def rows2P : List (Fin 5 × Fin 5) := [(0,0),(0,0),(0,0),(0,0),(0,0),(0,1),(0,1),(0,1),(0,1),(0,1),(1,0),(1,0),(1,0),(1,0),(1,0),(1,1),(1,1),(1,1),(1,1),(1,1),(2,1),(2,1),(2,1),(2,1),(2,1),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(2,2),(3,0),(3,0),(3,0),(3,0),(3,0),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(3,3),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(4,4),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,0),(0,2),(0,3),(0,4),(2,0),(4,0),(0,2),(0,3),(0,4),(3,1),(4,1),(1,2),(1,3),(1,4),(2,0),(4,0),(1,2),(1,3),(1,4),(3,1),(4,1),(2,0),(2,3),(2,4),(3,1),(4,1),(0,2),(1,2),(2,0),(2,3),(2,4),(3,2),(4,2),(2,0),(3,1),(3,2),(3,4),(4,0),(0,3),(1,3),(2,3),(3,1),(3,2),(3,4),(4,3),(0,4),(1,4),(2,4),(3,4),(4,0),(4,1),(4,2),(4,3),(1,2),(1,3),(1,4),(2,3),(2,4),(3,1),(3,2),(3,4),(4,1),(4,2),(4,3)]
 def oneRow (p : Fin 5 × Fin 5) : List Bool := PEqualNP.Represents.oneEach p.1 p.2
 def X2P : List (List Bool) := rows2P.map oneRow
 
@@ -1713,11 +1713,11 @@ theorem to_buildP (gs : List Gate) (hg : ∀ g ∈ gs, okGateN g) :
       exact Or.inr (Or.inr ⟨a, ha, z, hz,
         ih (fun g hg' => hg g (List.mem_cons_of_mem _ hg')) (L + 1) _ (insert z av) hl' hN' hinv' o ho⟩)
 
-def INP2P : List ℕ := [0x1c070030707,0x2008040003f0000000000ff,0x40100803f0000000000ff00,0x802030f000000000fff0000,0x101c74104040003ff0000000,0x1e10420a2424fe0000000000,0x20441030c0c00000003cf8f8,0x40882cc0090900000fc00000,0x812381051212003f80000000,0xe1e008208080ffc000000000]
+def INP2P : List ℕ := [0x81001000073fff00000000003ff,0x80088408300c7ff0001f00007c1f,0x3810200201ce0000000000000ffc00,0xc020409c38100400000000fff00000,0x4a07a0410210842000ff00000000000,0x70043872042008000000fff00000000,0x901008100c601800000000001ff83e0,0x120a01026300421080000000fe000000,0x205404700810842100000fe000000000,0x3807840840842108000ff00000000000]
 def okRoot (l : List ℕ) : Bool :=
-  !l.isEmpty && Nat.ble l.length (9 + 1) &&
-    Nat.beq (ncuts (NT && !Nat.beq l.length (9 + 1)) l) M60 &&
-    (if NT && Nat.beq l.length 9 then disjPair l else true)
+  !l.isEmpty && Nat.ble l.length (10 + 1) &&
+    Nat.beq (ncuts (NT && !Nat.beq l.length (10 + 1)) l) M60 &&
+    (if NT && Nat.beq l.length 10 then disjPair l else true)
 def ROOTS : List (List ℕ) := INP2P.sublists.filter okRoot
 
 lemma hX2P_len : X2P.length = 2 * P := by decide +kernel
@@ -1726,16 +1726,16 @@ lemma hINP2P_nd : INP2P.Nodup := by decide +kernel
 lemma hINP2P_cov : (List.range 10).all (fun i =>
     let x := beh X2P i
     Nat.beq x 0 || Nat.beq x M2 || INP2P.contains x) = true := by decide +kernel
-lemma hGOAL_eq : enc (rows2P.map (fun p => (18127971 : ℕ).testBit (5 * p.1.val + p.2.val))) = M60 := by decide +kernel
+lemma hGOAL_eq : enc (rows2P.map (fun p => (17078371 : ℕ).testBit (5 * p.1.val + p.2.val))) = M60 := by decide +kernel
 
 set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-lemma roots_ok : ROOTS.all (fun l => !nopt 9 l) = true := by decide +kernel
-lemma roots_no_live : ∀ l ∈ ROOTS, l.Nodup → ¬ live bopP uopP M60 9 l.toFinset := by
-  intro l hl hnd hlive; have h1 := nopt_complete 9 l hnd hlive
+lemma roots_ok : ROOTS.all (fun l => !nopt 10 l) = true := by decide +kernel
+lemma roots_no_live : ∀ l ∈ ROOTS, l.Nodup → ¬ live bopP uopP M60 10 l.toFinset := by
+  intro l hl hnd hlive; have h1 := nopt_complete 10 l hnd hlive
   have h2 := List.all_eq_true.mp roots_ok l hl; rw [h1] at h2; exact Bool.noConfusion h2
 
-theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.size ≤ 9)
-    (hrep : PEqualNP.Represents.Represents (fun u v : Fin 5 => (18127971 : ℕ).testBit (5 * u.val + v.val)) C) : False := by
+theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.size ≤ 10)
+    (hrep : PEqualNP.Represents.Represents (fun u v : Fin 5 => (17078371 : ℕ).testBit (5 * u.val + v.val)) C) : False := by
   have hinv : ∀ i, inAvail INP2P.toFinset (beh X2P i) := by
     intro i; by_cases h : i < 10
     · have hm := List.all_eq_true.mp hINP2P_cov i (List.mem_range.mpr h)
@@ -1757,8 +1757,8 @@ theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.si
   have hl_fs : l.toFinset = S := by
     ext x; simp only [l, List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
     exact ⟨fun h => h.2, fun h => ⟨List.mem_toFinset.mp (hS h), h⟩⟩
-  have hlive' : live bopP uopP M60 9 l.toFinset := hl_fs ▸ hlive
-  have hcard : l.length ≤ 9 + 1 := by rw [← List.toFinset_card_of_nodup hl_nd]; exact live_card hlive'
+  have hlive' : live bopP uopP M60 10 l.toFinset := hl_fs ▸ hlive
+  have hcard : l.length ≤ 10 + 1 := by rw [← List.toFinset_card_of_nodup hl_nd]; exact live_card hlive'
   have hne : l.isEmpty = false := by
     cases hl : l
     · exfalso
@@ -1771,7 +1771,7 @@ theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.si
     refine ⟨⟨hcard, ?_⟩, ?_⟩
     · cases hnt : NT
       · simp only [Bool.false_and]; exact ncuts0_of_live hl_nd hlive' (Or.inl hnt)
-      · cases hlen : Nat.beq l.length (9 + 1)
+      · cases hlen : Nat.beq l.length (10 + 1)
         · simp only [Bool.not_false, Bool.and_self]; exact ncuts1_of_live hlive'
         · simp only [Bool.not_true, Bool.and_false]; exact ncuts0_of_live hl_nd hlive' (Or.inr (Nat.beq_eq.mp hlen))
     · split_ifs with h
@@ -1781,12 +1781,12 @@ theorem refute_core (C : Circuit) (hF : ∀ g ∈ C.gates, okGateN g) (hs : C.si
   exact roots_no_live l hl_root hl_nd hlive'
 
 end CircP
-end PEqualNP.Outside.L_meta_9064179
+end PEqualNP.Outside.L_meta_9163868
 
-theorem PEqualNP.Outside.L_meta_9064179 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
+theorem PEqualNP.Outside.L_meta_9163868 : ¬ (∃ C : PEqualNP.CircuitLowerBounds.Circuit,
   PEqualNP.MetaComplexity.Monotone2 C ∧
   PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧
-  C.size ≤ 9 ∧
-  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 18127971 (5 * i.val + j.val)) C) := by
+  C.size ≤ 10 ∧
+  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 17078371 (5 * i.val + j.val)) C) := by
   rintro ⟨C, hC, _, hs, hrep⟩
-  exact PEqualNP.Outside.L_meta_9064179.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
+  exact PEqualNP.Outside.L_meta_9163868.refute_core C (fun g hg => by obtain ⟨hop, hl⟩ := hC g hg; simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop; exact ⟨by rcases hop with h | h <;> simp [h], hl, fun _ => by rcases hop with h | h <;> simp [h]⟩) hs hrep
