@@ -2318,7 +2318,7 @@ lemma wires_len7 (gs : List Gate) : ∀ x : List Bool,
   | cons g gs ih =>
     intro x
     rw [List.foldl_cons, ih]
-    simp only [List.length_append, List.length_singleton, List.length_cons]
+    simp only [List.length_append, List.length_cons, List.length_nil]
     omega
 
 lemma eval_appendNot7 (gs : List Gate) (o : ℕ) (x : List Bool) :
@@ -2405,7 +2405,7 @@ lemma lower (t : ℕ) (ht : PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fi
       obtain ⟨g, hg, hop⟩ := hn
       have bad := List.countP_eq_length.mp eq g hg
       simp [isBin, hop] at bad
-    have hlegal' : ∀ g ∈ C.gates ++ [⟨GateOp.not, [C.output]⟩],
+    have hlegal' : ∀ g ∈ C.gates ++ [(⟨GateOp.not, [C.output]⟩ : Gate)],
         (g.op = .and ∨ g.op = .or ∨ g.op = .not) ∧ g.inputs.length ≤ 2 := by
       intro g hg
       rcases List.mem_append.mp hg with h | h
@@ -2413,7 +2413,7 @@ lemma lower (t : ℕ) (ht : PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fi
       · simp only [List.mem_singleton] at h; subst h; exact ⟨Or.inr (Or.inr rfl), by simp⟩
     have hneg : ∀ r : Row, (!((9924902358623851534426207507816347511 : ℕ).testBit r.val)) = (0xf8888888a8888888a8888888a8888888 : ℕ).testBit r.val := by decide +kernel
     have heval' : ∀ x : Fin 7 → Bool,
-        Circuit.eval ⟨C.gates ++ [⟨GateOp.not, [C.output]⟩], 7 + C.gates.length⟩ (List.ofFn x) =
+        Circuit.eval ⟨C.gates ++ [(⟨GateOp.not, [C.output]⟩ : Gate)], 7 + C.gates.length⟩ (List.ofFn x) =
           (0xf8888888a8888888a8888888a8888888 : ℕ).testBit (∑ i : Fin 7, if x i then 2 ^ (i : ℕ) else 0) := by
       intro x
       have h1 := eval_appendNot7 C.gates C.output (List.ofFn x)
@@ -2423,7 +2423,7 @@ lemma lower (t : ℕ) (ht : PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fi
       simp only [hti]
       exact hneg (packInput x)
     have hb := bridge7 0xf8888888a8888888a8888888a8888888 (by decide) (by decide) (by decide) 7 targetLow _ _ hlegal' heval'
-    have hc : (C.gates ++ [⟨GateOp.not, [C.output]⟩]).countP isBin = C.gates.countP isBin := by
+    have hc : (C.gates ++ [(⟨GateOp.not, [C.output]⟩ : Gate)]).countP isBin = C.gates.countP isBin := by
       simp [List.countP_append, isBin]
     omega
   · exfalso
