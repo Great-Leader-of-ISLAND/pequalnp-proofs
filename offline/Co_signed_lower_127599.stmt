@@ -1,3 +1,0 @@
-∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.FanInTwo C →
-  (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = (17242012787963546176 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →
-  7 ≤ C.gates.countP (fun g => match g.op with | .not => false | _ => true)

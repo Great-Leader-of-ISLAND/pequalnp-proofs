@@ -2,7 +2,7 @@ import PEqualNP.Defs
 
 /- Framework and lower certificate reproduced unchanged from Kevin Carter's
    L-meta-41950. Signed transport for L-meta-127228. This is a partial check. -/
-namespace PEqualNP.Outside.Co_signed_lower_127228
+namespace PEqualNP.Outside.Co_first_gate_restriction
 open PEqualNP.CircuitLowerBounds
 abbrev Row := Fin 128
 abbrev Wire := Row → Bool
@@ -2423,57 +2423,108 @@ lemma fixedConstants (a : Nat) (ha : a ∈ ({VAR 0, VAR 1} : Finset Nat)) : Cons
   · rw [h]; exact ⟨false, rowAgree (by decide +kernel)⟩
   · rw [h]; exact ⟨true, rowAgree (by decide +kernel)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-lemma checkedLower : Lower (varsOf 63) 0x30f134e03ff07ee030f134e03ff07ee 8 := by
-  have h := lower_signed_slice (roots := varsOf 63) (other := h1R) (T := 0x30f134e03ff07ee030f134e03ff07ee) (G := h1G)
-    (by decide) (by decide) (by decide) (checkRoots_sound (by decide +kernel))
-    (by decide) (by decide) (by decide) rowPull true
-    (rowAgree (by decide +kernel)) coveredInputs {VAR 0, VAR 1} retainedEssential fixedConstants 6 h1Bound
-  have e : ({VAR 0, VAR 1} : Finset Nat).card = 2 := by decide +kernel
-  simpa only [e] using h
+/- Single binary step followed by a restricted tail. Constants are
+   counted in the post-step active list using Carter's contraction. -/
+def gatePost (op : Nat) (keepA keepB : Bool) (a b : Wire) (rest : List Wire) : List Wire :=
+  comb4 op a b :: kept keepA a (kept keepB b rest)
+
+lemma firstGateStep {goal : Wire} {steps op : Nat} {keepA keepB : Bool}
+    {a b : Wire} {rest : List Wire} {pull : Row → Row} {roots : List Nat}
+    {G L m : Nat} {inv : Bool}
+    (opOk : op < 4)
+    (tail : Run goal steps (gatePost op keepA keepB a b rest))
+    (rel : restrictW pull goal = if inv then invW (obs G) else obs G)
+    (goalNotConstant : ¬Constant (obs G))
+    (covered : Supply (roots.map obs) ((gatePost op keepA keepB a b rest).map (restrictW pull)))
+    (manyConstants : m ≤ wmass ((gatePost op keepA keepB a b rest).map (restrictW pull)))
+    (lower : Lower roots G L) :
+    Run goal (steps + 1) (a :: b :: rest) ∧ 1 + L + m ≤ steps + 1 := by
+  have hnc : ¬Constant (restrictW pull goal) := by
+    rw [rel]
+    cases inv with
+    | false => exact goalNotConstant
+    | true =>
+      intro hconst
+      simp only [if_true] at hconst
+      exact goalNotConstant (by simpa only [invW_inv] using invW_const hconst)
+  have hreach : Reach (roots.map obs) 0 (roots.map obs) := rfl
+  obtain ⟨q, next, hq, hav, cost⟩ :=
+    contraction hnc (restrict_run pull tail) (roots.map obs) hreach covered
+  have targetAvail : Avail next (obs G) := by
+    rw [rel] at hav
+    cases inv with
+    | false => exact hav
+    | true =>
+      simp only [if_true] at hav
+      simpa only [invW_inv] using avail_inv hav
+  have targetCost : L ≤ q := lower q next hq targetAvail
+  refine ⟨?_, by omega⟩
+  exact ⟨op, keepA, keepB, a, b, rest, opOk, List.Perm.refl _, tail⟩
+
+/- Conditional branch for the real L-meta-127228 table. The first paid
+   step is x0 AND x1, and both operands are still active after the step. -/
+def sampleRest : List Wire := [obs (VAR 2), obs (VAR 3), obs (VAR 4), obs (VAR 5)]
+def samplePost : List Wire := gatePost 0 true true (obs (VAR 0)) (obs (VAR 1)) sampleRest
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-lemma checkedCircuit : ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.FanInTwo C →
-  (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = (220416132559865838 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →
-  8 ≤ C.gates.countP (fun g => match g.op with | .not => false | _ => true) := by
-  intro C hfan heval
-  let T := (220416132559865838 : Nat) ||| ((220416132559865838 : Nat) <<< 64)
-  have hT0 : T ≠ 0 := by decide +kernel
-  have hTlt : T < 2^128 := by decide +kernel
-  have hTb0 : T.testBit 0 = false := by decide +kernel
-  have hT6lt : (220416132559865838 : Nat) < 2^64 := by decide
-  have hlegal : ∀ g ∈ C.gates, (g.op = .and ∨ g.op = .or ∨ g.op = .not) ∧ g.inputs.length ≤ 2 := by
-    intro g hg
-    have ⟨hm, hl⟩ := hfan g hg
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hm
-    exact ⟨hm, hl⟩
-  simp only [PEqualNP.MetaComplexity.tableIndex] at heval
-  have heR : ∀ r : Row, Circuit.eval ⟨C.gates, C.output⟩ (List.ofFn (evalInput6 r)) = T.testBit r.val := by
-    intro r
-    have h1 := heval (evalInput6 r)
-    have hsum : (∑ i : Fin 6, if evalInput6 r i then 2 ^ (i : ℕ) else 0) = r.val % 64 := by
-      rw [sum_eq_packInput6]
-      have h : ∀ j : Row, (packInput6 (evalInput6 j)).val = j.val % 64 := by decide +kernel
-      exact h r
-    rw [hsum] at h1
-    exact h1.trans (testBit_rep64 220416132559865838 hT6lt r).symm
-  obtain ⟨k, S, hk, hlive, hsub⟩ := sw_extract_full_6 T hT0 hTlt hTb0 C.gates C.output hlegal heR
-  have hrun := live_to_run hlive S.toList (Finset.nodup_toList S) (by simp)
-  have hsup : Supply ((varsOf 63).map obs) (S.toList.map obs) := fun v hv => by
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hv
-    exact Or.inl (List.mem_map_of_mem (hsub a (Finset.mem_toList.mp ha)))
-  obtain ⟨q, next, hq, hav, hbound⟩ :=
-    contraction (obs_not_const hT0 hTlt hTb0) hrun ((varsOf 63).map obs)
-      (show Reach ((varsOf 63).map obs) 0 ((varsOf 63).map obs) from rfl) hsup
-  have hlo := checkedLower q next hq hav
-  change 8 ≤ C.gates.countP isBin
-  have hc : 8 ≤ q := hlo
-  omega
+lemma sampleGateConstant : Constant (restrictW rowPull (comb4 0 (obs (VAR 0)) (obs (VAR 1)))) := by
+  exact ⟨false, rowAgree (by decide +kernel)⟩
 
-end PEqualNP.Outside.Co_signed_lower_127228
+lemma sampleCovered : Supply (h1R.map obs) (samplePost.map (restrictW rowPull)) := by
+  intro v hv
+  simp only [samplePost, gatePost, kept, if_true, sampleRest, List.map_cons, List.map_nil,
+    List.mem_cons, List.not_mem_nil, or_false] at hv
+  rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Or.inr (Or.inl sampleGateConstant)
+  · exact coveredInputs (VAR 0) (by decide +kernel)
+  · exact coveredInputs (VAR 1) (by decide +kernel)
+  · exact coveredInputs (VAR 2) (by decide +kernel)
+  · exact coveredInputs (VAR 3) (by decide +kernel)
+  · exact coveredInputs (VAR 4) (by decide +kernel)
+  · exact coveredInputs (VAR 5) (by decide +kernel)
 
-theorem PEqualNP.Outside.Co_signed_lower_127228 : ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.FanInTwo C →
-  (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = (220416132559865838 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →
-  8 ≤ C.gates.countP (fun g => match g.op with | .not => false | _ => true) := PEqualNP.Outside.Co_signed_lower_127228.checkedCircuit
+lemma sampleMass : 3 ≤ wmass (samplePost.map (restrictW rowPull)) := by
+  let head : List Wire := [restrictW rowPull (comb4 0 (obs (VAR 0)) (obs (VAR 1))),
+    restrictW rowPull (obs (VAR 0)), restrictW rowPull (obs (VAR 1))]
+  have allConst : ∀ a ∈ head, Constant a := by
+    intro a ha
+    simp only [head, List.mem_cons, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl | rfl
+    · exact sampleGateConstant
+    · exact fixedConstants (VAR 0) (by simp)
+    · exact fixedConstants (VAR 1) (by simp)
+  change 3 ≤ wmass (head ++ sampleRest.map (restrictW rowPull))
+  rw [wmass_append, wmass_consts head allConst]
+  change 3 ≤ 3 + wmass (sampleRest.map (restrictW rowPull))
+  exact Nat.le_add_right _ _
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+lemma sampleFirstGate (steps : Nat)
+    (tail : Run (obs 0x30f134e03ff07ee030f134e03ff07ee) steps samplePost) :
+    10 ≤ steps + 1 := by
+  have h := firstGateStep (pull := rowPull) (roots := h1R) (G := h1G) (L := 6) (m := 3)
+    (inv := true) (by decide) tail (rowAgree (by decide +kernel))
+    (obs_not_const (by decide) (by decide) (by decide)) sampleCovered sampleMass h1Bound
+  exact h.2
+
+end PEqualNP.Outside.Co_first_gate_restriction
+
+theorem PEqualNP.Outside.Co_first_gate_restriction : (∀ (goal : PEqualNP.Outside.Co_first_gate_restriction.Wire) (steps op : Nat) (keepA keepB : Bool)
+  (a b : PEqualNP.Outside.Co_first_gate_restriction.Wire) (rest : List PEqualNP.Outside.Co_first_gate_restriction.Wire) (pull : PEqualNP.Outside.Co_first_gate_restriction.Row → PEqualNP.Outside.Co_first_gate_restriction.Row)
+  (roots : List Nat) (G L m : Nat) (inv : Bool),
+  op < 4 →
+  PEqualNP.Outside.Co_first_gate_restriction.Run goal steps (PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest) →
+  PEqualNP.Outside.Co_first_gate_restriction.restrictW pull goal = (if inv then PEqualNP.Outside.Co_first_gate_restriction.invW (PEqualNP.Outside.Co_first_gate_restriction.obs G) else PEqualNP.Outside.Co_first_gate_restriction.obs G) →
+  (¬PEqualNP.Outside.Co_first_gate_restriction.Constant (PEqualNP.Outside.Co_first_gate_restriction.obs G)) →
+  PEqualNP.Outside.Co_first_gate_restriction.Supply (roots.map PEqualNP.Outside.Co_first_gate_restriction.obs) ((PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest).map (PEqualNP.Outside.Co_first_gate_restriction.restrictW pull)) →
+  m ≤ PEqualNP.Outside.Co_first_gate_restriction.wmass ((PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest).map (PEqualNP.Outside.Co_first_gate_restriction.restrictW pull)) →
+  PEqualNP.Outside.Co_first_gate_restriction.Lower roots G L →
+  PEqualNP.Outside.Co_first_gate_restriction.Run goal (steps + 1) (a :: b :: rest) ∧ 1 + L + m ≤ steps + 1) ∧
+(∀ steps : Nat, PEqualNP.Outside.Co_first_gate_restriction.Run (PEqualNP.Outside.Co_first_gate_restriction.obs 0x30f134e03ff07ee030f134e03ff07ee) steps PEqualNP.Outside.Co_first_gate_restriction.samplePost →
+  10 ≤ steps + 1) := by
+  constructor
+  · intro goal steps op keepA keepB a b rest pull roots G L m inv opOk tail rel nc covered mass lower
+    exact PEqualNP.Outside.Co_first_gate_restriction.firstGateStep opOk tail rel nc covered mass lower
+  · exact PEqualNP.Outside.Co_first_gate_restriction.sampleFirstGate

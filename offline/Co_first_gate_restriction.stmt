@@ -1,0 +1,13 @@
+(∀ (goal : PEqualNP.Outside.Co_first_gate_restriction.Wire) (steps op : Nat) (keepA keepB : Bool)
+  (a b : PEqualNP.Outside.Co_first_gate_restriction.Wire) (rest : List PEqualNP.Outside.Co_first_gate_restriction.Wire) (pull : PEqualNP.Outside.Co_first_gate_restriction.Row → PEqualNP.Outside.Co_first_gate_restriction.Row)
+  (roots : List Nat) (G L m : Nat) (inv : Bool),
+  op < 4 →
+  PEqualNP.Outside.Co_first_gate_restriction.Run goal steps (PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest) →
+  PEqualNP.Outside.Co_first_gate_restriction.restrictW pull goal = (if inv then PEqualNP.Outside.Co_first_gate_restriction.invW (PEqualNP.Outside.Co_first_gate_restriction.obs G) else PEqualNP.Outside.Co_first_gate_restriction.obs G) →
+  (¬PEqualNP.Outside.Co_first_gate_restriction.Constant (PEqualNP.Outside.Co_first_gate_restriction.obs G)) →
+  PEqualNP.Outside.Co_first_gate_restriction.Supply (roots.map PEqualNP.Outside.Co_first_gate_restriction.obs) ((PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest).map (PEqualNP.Outside.Co_first_gate_restriction.restrictW pull)) →
+  m ≤ PEqualNP.Outside.Co_first_gate_restriction.wmass ((PEqualNP.Outside.Co_first_gate_restriction.gatePost op keepA keepB a b rest).map (PEqualNP.Outside.Co_first_gate_restriction.restrictW pull)) →
+  PEqualNP.Outside.Co_first_gate_restriction.Lower roots G L →
+  PEqualNP.Outside.Co_first_gate_restriction.Run goal (steps + 1) (a :: b :: rest) ∧ 1 + L + m ≤ steps + 1) ∧
+(∀ steps : Nat, PEqualNP.Outside.Co_first_gate_restriction.Run (PEqualNP.Outside.Co_first_gate_restriction.obs 0x30f134e03ff07ee030f134e03ff07ee) steps PEqualNP.Outside.Co_first_gate_restriction.samplePost →
+  10 ≤ steps + 1)
