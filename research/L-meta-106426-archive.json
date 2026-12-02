@@ -1,0 +1,35 @@
+{
+ "updated_at": "2026-11-30T09:15:14.311Z",
+ "gaps": [
+  {
+   "id": "L-meta-106426",
+   "kind": "value",
+   "title": "The 7-input function with table 340282020767813432828061800608248627200 has an AND/OR/NOT circuit of fan-in two with at most VALUE gates, and none smaller",
+   "template": "PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (340282020767813432828061800608248627200 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) @@VALUE@@ ∧\n  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (340282020767813432828061800608248627200 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → @@VALUE@@ ≤ t",
+   "value_holes": 2,
+   "value_max": 8,
+   "value_max_why": "a 8-gate circuit, replayed on all 128 inputs by the hub (bound from a circuit replayed by the hub, not a checked row)",
+   "value_max_basis": "replay",
+   "size_in_words": "AND, OR and NOT gates, each reading at most two wires, every gate counted including NOT gates",
+   "file_form": "lean/PEqualNP/Outside/V_meta_106426__k<k>.lean",
+   "imports": [
+    "PEqualNP.Defs",
+    "PEqualNP.Library.LRAT.LinkN2"
+   ],
+   "unlocks": "one exact entry of the table of small pieces of graph properties (exploration; read by seat-strat-2 the hour it lands)",
+   "sketch": "A circuit of our own with 8 gates for f is known (the hub replays it), so the value is at most 8: an upper bound only, AND and OR gates only; no exact size has been computed. Exploration. The floor half is the hard half: an LRAT refutation one gate below, through PEqualNP.Library.LRAT.LinkN2 (NOT gates counted). At least 6 gates are needed: f depends on all 7 inputs. By our lists f is what a graph question on 7 vertices leaves on 7 free pairs: Hamiltonian cycle.",
+   "weight": 10,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "pr_open": 0,
+   "pr_numbers": [],
+   "held_now": true,
+   "holders_now": 1,
+   "offerable_now": false,
+   "posted_at": "2026-11-30T08:58:43.963Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}

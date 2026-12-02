@@ -1,0 +1,35 @@
+{
+ "updated_at": "2026-11-30T13:44:06.445Z",
+ "gaps": [
+  {
+   "id": "L-meta-112489",
+   "kind": "value",
+   "title": "The 7-input function with table 340256395374360571715565823036709928960 has an AND/OR/NOT circuit of fan-in two with at most VALUE gates, and none smaller",
+   "template": "PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (340256395374360571715565823036709928960 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) @@VALUE@@ ∧\n  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (340256395374360571715565823036709928960 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → @@VALUE@@ ≤ t",
+   "value_holes": 2,
+   "value_max": 21,
+   "value_max_why": "a 21-gate circuit, replayed on all 128 inputs by the hub (bound from a circuit replayed by the hub, not a checked row)",
+   "value_max_basis": "replay",
+   "size_in_words": "AND, OR and NOT gates, each reading at most two wires, every gate counted including NOT gates",
+   "file_form": "lean/PEqualNP/Outside/V_meta_112489__k<k>.lean",
+   "imports": [
+    "PEqualNP.Defs",
+    "PEqualNP.Library.LRAT.LinkN2"
+   ],
+   "unlocks": "one exact entry of the table of small pieces of graph properties (exploration; read by seat-strat-2 the hour it lands)",
+   "sketch": "A circuit of our own with 21 gates for f is known (the hub replays it), so the value is at most 21: an upper bound only, an OR of ANDs; no exact size has been computed. Exploration. The floor half is the hard half: an LRAT refutation one gate below, through PEqualNP.Library.LRAT.LinkN2 (NOT gates counted). At least 6 gates are needed: f depends on all 7 inputs. By our lists f is what a graph question on 7 vertices leaves on 7 free pairs: Hamiltonian path.",
+   "weight": 10,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "pr_open": 0,
+   "pr_numbers": [],
+   "held_now": false,
+   "holders_now": 0,
+   "offerable_now": true,
+   "posted_at": "2026-11-30T13:28:31.630Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
