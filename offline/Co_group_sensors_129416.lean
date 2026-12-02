@@ -1433,13 +1433,20 @@ theorem except_splitSensors (vs : List Nat) (w : Nat) (hw : w∈vs) (ds : List (
       · simpa only [splitSensors,if_pos h,exceptHead,if_pos e] using ih
       · simp only [splitSensors,if_pos h,exceptHead,if_neg e]
         rw [ih]
-        simp only [Nat.or_assoc,Nat.or_left_comm,Nat.or_comm]
+        apply Nat.eq_of_testBit_eq
+        intro j
+        simp only [Nat.testBit_or]
+        cases p.2.testBit j <;> cases (splitSensors vs ds).1.testBit j <;> rfl
     · have e : p.1≠w := by
         intro eq
         apply h
         simpa only [eq] using hw
       simp only [splitSensors,if_neg h,exceptHead,if_neg e]
-      rw [ih,Nat.or_assoc]
+      rw [ih]
+      apply Nat.eq_of_testBit_eq
+      intro j
+      simp only [Nat.testBit_or]
+      cases p.2.testBit j <;> cases (splitSensors vs ds).1.testBit j <;> rfl
 
 def groupedSensors (ds : List (Nat × Nat)) (vs : List Nat) : List (Nat × Nat) :=
   if vs.length < 2 then vs.map (fun w => (w,sensitive ds w)) else
