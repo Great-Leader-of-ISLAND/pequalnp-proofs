@@ -1904,7 +1904,7 @@ theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool =>
     norm_num at drop
     omega
   omega
-def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 2]⟩, ⟨.or, [1, 6]⟩, ⟨.and, [6, 3]⟩, ⟨.or, [7, 4]⟩, ⟨.and, [8, 5]⟩, ⟨.not, [10]⟩, ⟨.and, [11, 9]⟩], 12⟩
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 2]⟩, ⟨.and, [3, 6]⟩, ⟨.and, [5, 7]⟩, ⟨.not, [8]⟩, ⟨.or, [1, 6]⟩, ⟨.or, [4, 10]⟩, ⟨.and, [9, 11]⟩], 12⟩
 end PEqualNP.Outside.V_meta_125512__k7
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in

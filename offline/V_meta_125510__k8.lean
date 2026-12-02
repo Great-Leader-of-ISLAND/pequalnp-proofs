@@ -2202,7 +2202,7 @@ theorem pageAfter {dict total n width pages} (safe : SafeN (pageBank dict total 
   · simp [pageBank,h] at get
 end SixInputCompact
 open SixInputPrefix SixInputCompact MorningSuffix
-namespace BudgetB6U1
+namespace FrontierProof
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 def book : Codebook := ⟨[], #[0x43,0x83,0x23,0x13]⟩
@@ -2252,7 +2252,7 @@ theorem sound0 : ∀ j t, at0 j = some t → ¬Possible full target t := by
   · exact safe0 j (Nat.zero_le _) h t get
   · have hn : ¬ j < arr0.size := h
     simp [at0,hn] at get
-end BudgetB6U1
+end FrontierProof
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
@@ -2276,7 +2276,8 @@ theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool =>
     norm_num at drop
     omega
   by_contra! low
-  apply BudgetB6U1.sound0 0 (rootState 6 1) (by decide +kernel)
+  have bad := FrontierProof.sound0 0 (rootState 6 1) (by decide +kernel)
+  apply bad
   exact ⟨b,u,by change b ≤ 6; omega,by change u ≤ 1; omega,run⟩
 def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [1, 2]⟩, ⟨.or, [5, 6]⟩, ⟨.and, [3, 4]⟩, ⟨.and, [7, 8]⟩, ⟨.not, [9]⟩, ⟨.and, [4, 5]⟩, ⟨.or, [0, 11]⟩, ⟨.and, [10, 12]⟩], 13⟩
 end PEqualNP.Outside.V_meta_125510__k8
