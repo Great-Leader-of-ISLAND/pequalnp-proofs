@@ -1891,7 +1891,9 @@ theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool =>
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
   have binary : 10 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 9 u).words [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] (rootState 9 u).bin = true := by decide +kernel
+    have chk : Matrix.binateClique (rootState 9 u).words [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] (rootState 9 u).bin = true := by
+      change Matrix.binateClique roots [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] 9 = true
+      decide +kernel
     exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 9; omega,by rfl,run⟩
   have drop := checked_chain_bound (r := 0) (xs := [32,36,37,45,61,63]) run (by decide)
   have many : 2 ≤ successiveDrops target 0 [32,36,37,45,61,63] := by decide
