@@ -1,6 +1,6 @@
 import PEqualNP.Defs
 /- Structural framework from L3G5, merged upstream PR 142882. -/
-namespace PEqualNP.Outside.Co_sensitivity_lower_127821
+namespace PEqualNP.Outside.V_meta_129416__k12
 
 namespace CircuitNormalization
 
@@ -866,7 +866,7 @@ theorem root_live {d out s : Nat} {raw : List Nat} {S : Finset Nat}
   obtain ⟨i,j,dom,diff,other⟩ := essential x xraw
   exact diff (r.agree i j dom (fun w hw => other w (sub w hw) (fun eq => missing (eq ▸ hw))))
 def full : Nat := 18446744073709551615
-def target : Nat := 1233910565584024124
+def target : Nat := 6869678259253079722
 def roots : List Nat := [12297829382473034410,14757395258967641292,17361641481138401520,
   18374966859414961920,18446462603027742720,18446744069414584320]
 def sample (r : Fin 64) : List Bool := List.ofFn (fun i : Fin 6 => r.val.testBit i.val)
@@ -1881,6 +1881,413 @@ theorem binateClique_sound {s : State} {vs : List Nat} (pass : binateClique s.wo
   exact binateClique_false fit small apart pos total pass
 end MorningSuffix.Matrix
 
+namespace MorningSuffix.Fused
+open SixInputPrefix
+open CircuitNormalization
+def mask (mode : Bool) (w : Nat) := failureMask mode (Matrix.rows w) (Matrix.cols w)
+def bank (mode : Bool) (ws : List Nat) := ws.map (fun w => (w,mask mode w))
+def rest (ds : List (Nat × Nat)) (a b : Nat) := ds.filter (fun p => p.1 != a && p.1 != b)
+def combine (ds : List (Nat × Nat)) := ds.foldr (fun p r => p.2 ||| r) 0
+def reserve (pred : Bool) (x : Nat) := if pred then x else 0
+def count (n : Nat) (a b : Nat) (ka kb : Bool) := n+1+(ka && (a != b || kb)).toNat+(kb && a != b).toNat
+theorem possibleCard {s : State} (pos : Possible full target s) : s.words.toFinset.card ≤ s.bin+1 := by
+  obtain ⟨b,u,fit,_,run⟩ := pos
+  obtain ⟨m,⟨c,bounds,_⟩,total⟩ := run.binRun.color
+  by_cases em : s.words.toFinset = ∅
+  · simp [em]
+  · obtain ⟨w,hw⟩ := Finset.nonempty_iff_ne_empty.mpr em
+    have h := bounds w hw
+    omega
+theorem restWords (mode : Bool) (ws : List Nat) (a b : Nat) :
+    (rest (bank mode ws) a b).map Prod.fst = ws.filter (fun w => w != a && w != b) := by
+  induction ws with
+  | nil => simp [rest,bank]
+  | cons w ws ih =>
+    by_cases hit : w != a && w != b
+    · simpa [bank,rest,hit] using congrArg (List.cons w) ih
+    · simpa [bank,rest,hit] using ih
+theorem childSize {ws : List Nat} {z a b : Nat} (nd : ws.Nodup)
+    (ha : a∈ws) (hb : b∈ws) (fresh : z∉ws) (ka kb : Bool) (mode : Bool) :
+    (child ws z a b ka kb).toFinset.card =
+      count (rest (bank mode ws) a b).length a b ka kb := by
+  let tail := ws.filter (fun v => v != a && v != b)
+  let S := tail.toFinset
+  have lengthEq : (rest (bank mode ws) a b).length = tail.length := by
+    simpa [tail] using congrArg List.length (restWords mode ws a b)
+  rw [lengthEq]
+  have seteq : (child ws z a b ka kb).toFinset =
+      insert z (CircuitNormalization.optional (CircuitNormalization.optional S (kb && a != b) b) (ka && (a != b || kb)) a) := by
+    ext i
+    by_cases ea : i=a <;> by_cases eb : i=b <;> cases ka <;> cases kb <;>
+      by_cases eq : a=b <;> simp_all [List.mem_toFinset,memChild,CircuitNormalization.optional,S,tail]
+  rw [seteq]
+  have na : a∉S := by simp [S,tail]
+  have nb : b∉S := by simp [S,tail]
+  have nz : z∉S := by simp [S,tail,fresh]
+  have nza : z≠a := by rintro rfl;exact fresh ha
+  have nzb : z≠b := by rintro rfl;exact fresh hb
+  have card : S.card = tail.length := List.toFinset_card_of_nodup (nd.filter _)
+  by_cases eq : a=b
+  · subst b
+    cases ka <;> cases kb <;> simp_all [CircuitNormalization.optional,count,Finset.card_insert_of_notMem]
+  · have neB : (a != b) = true := bne_iff_ne.mpr eq
+    simp only [count,neB]
+    cases ka <;> cases kb <;> simp_all [CircuitNormalization.optional,Finset.card_insert_of_notMem] <;> omega
+private theorem inCombine {x : Nat × Nat} {ds : List (Nat × Nat)} {j : Nat} (mem : x∈ds)
+    (high : x.2.testBit j = true) : (combine ds).testBit j = true := by
+  induction ds with
+  | nil => simp at mem
+  | cons q ds ih =>
+    rcases List.mem_cons.mp mem with same|tail
+    · subst q; simp [combine,Nat.testBit_or,high]
+    · simp only [combine,List.foldr_cons,Nat.testBit_or,Bool.or_eq_true]
+      exact Or.inr (ih tail)
+def flagsMask (base zmask amask bmask : Nat) (ka kb : Bool) :=
+  base ||| zmask ||| reserve ka amask ||| reserve kb bmask
+private theorem ifCovered {ws : List Nat} {z a b j : Nat} {ka kb mode : Bool}
+    {v : Nat} (mem : v∈child ws z a b ka kb) (high : (mask mode v).testBit j=true) :
+    (flagsMask (combine (rest (bank mode ws) a b)) (mask mode z) (mask mode a) (mask mode b) ka kb).testBit j=true := by
+  simp only [flagsMask,Nat.testBit_or,Bool.or_eq_true]
+  rcases (memChild.mp mem) with hz | ⟨hw,sa,sb⟩
+  · exact Or.inl (Or.inl (Or.inr (hz ▸ high)))
+  · by_cases ea : v=a
+    · have k := sa.resolve_left (not_not.mpr ea)
+      exact Or.inl (Or.inr (by simpa [reserve,k,←ea] using high))
+    by_cases eb : v=b
+    · have k := sb.resolve_left (not_not.mpr eb)
+      exact Or.inr (by simpa [reserve,k,←eb] using high)
+    have hm : (v,mask mode v) ∈ rest (bank mode ws) a b := by
+      apply List.mem_filter.mpr
+      exact ⟨List.mem_map.mpr ⟨v,hw,rfl⟩,by simp [ea,eb]⟩
+    exact Or.inl (Or.inl (Or.inl (inCombine hm high)))
+private theorem maskCut {ws : List Nat} {z a b maskAll : Nat} {ka kb mode : Bool}
+    (cover : ∀ (v j : Nat), v∈child ws z a b ka kb → (mask mode v).testBit j=true → maskAll.testBit j=true)
+    (cut : (Matrix.sparseTarget &&& maskAll)  !=  Matrix.sparseTarget) :
+    Matrix.cuts mode (child ws z a b ka kb)=true := by
+  apply bne_iff_ne.mpr
+  intro bad
+  apply bne_iff_ne.mp cut
+  apply Nat.eq_of_testBit_eq
+  intro j
+  rw [Nat.testBit_and]
+  by_cases yes : Matrix.sparseTarget.testBit j=true
+  · have eq := congrArg (fun n:Nat=>n.testBit j) bad
+    simp only [Nat.testBit_and,yes,Bool.true_and] at eq
+    have locate {xs : List Nat} (ok : (Matrix.bad mode xs).testBit j=true) :
+        ∃ v∈xs,(mask mode v).testBit j=true := by
+      induction xs with
+      | nil => simp [Matrix.bad] at ok
+      | cons v vs ih =>
+        rw [Matrix.bad,Nat.testBit_or,Bool.or_eq_true] at ok
+        rcases ok with first|t
+        · exact ⟨v,by simp,first⟩
+        · obtain ⟨u,hu,ok⟩ := ih t;exact ⟨u,List.mem_cons_of_mem _ hu,ok⟩
+    obtain ⟨v,hv,on⟩ := locate eq
+    simp [yes,cover v j hv on]
+  · cases bx : Matrix.sparseTarget.testBit j <;> simp_all
+def bothFlags : List (Bool × Bool) := keepFlags.flatMap (fun a => keepFlags.map (fun b => (a,b)))
+def oneFlags : List (Bool × Bool) := keepFlags.map (fun k => (k,k))
+def flags (ws : List Nat) (bin inv : Nat) (ds : List (Nat × Nat)) (a b : Nat × Nat) (z : Nat)
+    (pairs : List (Bool × Bool)) : List State :=
+  let tail := rest ds a.1 b.1
+  let base := combine tail
+  let zm := mask (inv==0) z
+  let nd := decide ws.Nodup
+  pairs.filterMap fun k =>
+    if nd && decide (bin+1<count tail.length a.1 b.1 k.1 k.2) then none
+    else if (Matrix.sparseTarget &&& flagsMask base zm a.2 b.2 k.1 k.2) != Matrix.sparseTarget then none
+    else some ⟨child ws z a.1 b.1 k.1 k.2,bin,inv⟩
+private theorem emit {ws : List Nat} {bin inv a b z : Nat} {ka kb : Bool} {ps : List (Bool × Bool)}
+    (mem : (ka,kb)∈ps) (ha : a∈ws) (hb : b∈ws) (fresh : z∉ws)
+    (pos : Possible full target ⟨child ws z a b ka kb,bin,inv⟩) :
+    (⟨child ws z a b ka kb,bin,inv⟩ : State) ∈ flags ws bin inv (bank (inv==0) ws)
+      (a,mask (inv==0) a) (b,mask (inv==0) b) z ps := by
+  apply List.mem_filterMap.mpr
+  refine ⟨(ka,kb),mem,?_⟩
+  simp only [flags]
+  split
+  next denied =>
+    obtain ⟨nd,large⟩ := Bool.and_eq_true_iff.mp denied
+    have card := possibleCard pos
+    change (child ws z a b ka kb).toFinset.card ≤ bin+1 at card
+    rw [childSize (of_decide_eq_true nd) ha hb fresh ka kb (inv==0)] at card
+    have greater := of_decide_eq_true large
+    omega
+  next good =>
+    split
+    next cut =>
+      apply False.elim
+      exact Matrix.cutsSound (s:=⟨child ws z a b ka kb,bin,inv⟩) (maskCut (fun _ _ m h => ifCovered m h) cut) pos
+    next => rfl
+def children (s : State) : List State :=
+  (if s.inv=0 then [] else
+    let u:=s.inv-1
+    let ds:=bank (u==0) s.words
+    ds.flatMap fun a =>
+      let z:=inverter full a.1
+      if allowed full s.words z then flags s.words s.bin u ds a a z oneFlags else []) ++
+  (if s.bin=0 then [] else
+    let ds:=bank (s.inv==0) s.words
+    ds.flatMap fun a => ds.flatMap fun b =>
+      if b.1<a.1 then keepFlags.flatMap (fun op =>
+        let z:=gateOut full op a.1 b.1
+        if allowed full s.words z then flags s.words (s.bin-1) s.inv ds a b z bothFlags else []) else [])
+private theorem fresh_allowed {ws : List Nat} {z : Nat} (h : allowed full ws z=true) : z∉ws := by
+  have := (Bool.and_eq_true_iff.mp h).2
+  simpa [List.contains_iff_mem] using this
+private theorem bank_mem {ws : List Nat} (mode : Bool) {a : Nat} (ha : a∈ws) : (a,mask mode a)∈bank mode ws :=
+  List.mem_map.mpr ⟨a,ha,rfl⟩
+theorem retain {s t : State} (member : t∈SixInputPrefix.children full s) (pos : Possible full target t) :
+    t∈children s := by
+  rcases List.mem_append.mp member with un|bi
+  · apply List.mem_append_left
+    by_cases zero : s.inv=0
+    · simpa [zero] using un
+    simp only [zero,ite_false] at un ⊢
+    obtain ⟨l,hl,rfl⟩ := List.mem_map.mp un
+    obtain ⟨a,ha,h⟩ := List.mem_flatMap.mp hl
+    apply List.mem_flatMap.mpr
+    refine ⟨(a,mask ((s.inv-1)==0) a),bank_mem _ ha,?_⟩
+    by_cases al : allowed full s.words (inverter full a)=true
+    · simp only [al,ite_true] at h ⊢
+      obtain ⟨k,hk,rfl⟩ := List.mem_map.mp h
+      exact emit (List.mem_map.mpr ⟨k,hk,rfl⟩) ha ha (fresh_allowed al) pos
+    · simp [al] at h
+  · apply List.mem_append_right
+    by_cases zero : s.bin=0
+    · simpa [zero] using bi
+    simp only [zero,ite_false] at bi ⊢
+    obtain ⟨l,hl,rfl⟩ := List.mem_map.mp bi
+    obtain ⟨a,ha,h⟩ := List.mem_flatMap.mp hl
+    obtain ⟨b,hb,h⟩ := List.mem_flatMap.mp h
+    apply List.mem_flatMap.mpr
+    refine ⟨(a,mask (s.inv==0) a),bank_mem _ ha,List.mem_flatMap.mpr ⟨(b,mask (s.inv==0) b),bank_mem _ hb,?_⟩⟩
+    by_cases ord : b<a
+    · simp only [ord,ite_true] at h ⊢
+      obtain ⟨op,hop,h⟩ := List.mem_flatMap.mp h
+      apply List.mem_flatMap.mpr
+      refine ⟨op,hop,?_⟩
+      by_cases al : allowed full s.words (gateOut full op a b)=true
+      · simp only [al,ite_true] at h ⊢
+        obtain ⟨ka,hka,h⟩ := List.mem_flatMap.mp h
+        obtain ⟨kb,hkb,rfl⟩ := List.mem_map.mp h
+        exact emit (List.mem_flatMap.mpr ⟨ka,hka,List.mem_map.mpr ⟨kb,hkb,rfl⟩⟩) ha hb (fresh_allowed al) pos
+      · simp [al] at h
+    · simp [ord] at h
+theorem complete {s : State} (pos : Possible full target s) :
+    doneAt target s=true ∨ ∃ t∈children s, Possible full target t := by
+  rcases completeStep pos with done|⟨t,h,p⟩
+  · exact Or.inl done
+  · exact Or.inr ⟨t,retain h p,p⟩
+end MorningSuffix.Fused
+namespace SixInputCompact
+open SixInputPrefix MorningSuffix Petersen1887.LiveSensitivity
+def wordsFor (words : List Nat) (mask : Nat) : List Nat :=
+  words.zipIdx.filterMap fun p => if mask.testBit p.2 then some p.1 else none
+structure Codebook where
+  lengths : List Nat
+  symbols : Array Nat
+def extractRows : Nat → Nat → List Nat
+  | 0, _ => []
+  | k+1, v => v % 64 :: extractRows k (v/64)
+def packedHint (s : State) (code : Nat) : Bool :=
+  if code % 4 == 1 then
+    Matrix.matrixClique s.words (wordsFor s.words (code/4)) s.bin
+  else if code % 4 == 3 then
+    Matrix.binateClique s.words (wordsFor s.words (code/4)) s.bin
+  else
+    let rs := extractRows (2*(2^s.inv)) (code/4)
+    chainB full s.words (rs.headD 0) rs.tail && decide (2^s.inv ≤ successiveDrops target (rs.headD 0) rs.tail)
+theorem packedHint_sound {s : State} {code : Nat} (pass : packedHint s code = true) : ¬Possible full target s := by
+  unfold packedHint at pass
+  split at pass
+  · exact Matrix.matrixClique_sound pass
+  · split at pass
+    · exact Matrix.binateClique_sound pass
+    · rintro ⟨b,u,_,ufit,run⟩
+      obtain ⟨chain,high⟩ := Bool.and_eq_true_iff.mp pass
+      have lo := of_decide_eq_true high
+      have hi := checked_chain_bound run chain
+      have le : 2^u ≤ 2^s.inv := Nat.pow_le_pow_right (by decide) ufit
+      omega
+def edges (book : Codebook) (next : Nat → Option State) (width : Nat) : List State → Nat → Bool
+  | [], _ => true
+  | t :: ts, s =>
+    let code := s % 1024
+    let tail := s >>> 10
+    if code < 256 then
+      decide (next code = some t) && edges book next width ts tail
+    else packedHint t (book.symbols[code-256]?.getD 0) && edges book next width ts tail
+theorem edges_sound {book next width ts s} (later : ∀ i t, next i = some t → ¬Possible full target t)
+    (ok : edges book next width ts s = true) : ∀ t ∈ ts, ¬Possible full target t := by
+  induction ts generalizing s with
+  | nil => simp
+  | cons t ts ih =>
+    simp only [edges] at ok
+    split at ok
+    · obtain ⟨found,rest⟩ := Bool.and_eq_true_iff.mp ok
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl|tail
+      · exact later _ _ (of_decide_eq_true found)
+      · exact ih rest _ tail
+    · obtain ⟨cut,rest⟩ := Bool.and_eq_true_iff.mp ok
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl|tail
+      · exact packedHint_sound cut
+      · exact ih rest _ tail
+def rowOK (book : Codebook) (next : Nat → Option State) (width : Nat) (s : State) (data : Nat) :=
+  !doneAt target s && edges book next width (Fused.children s) data
+theorem rowOK_sound {book next width s data} (past : ∀ i t, next i = some t → ¬Possible full target t) (ok : rowOK book next width s data = true) : ¬Possible full target s := by
+  obtain ⟨fresh,steps⟩ := Bool.and_eq_true_iff.mp ok
+  intro run
+  rcases Fused.complete run with terminal | ⟨t,mem,r⟩
+  · simp [terminal] at fresh
+  · exact edges_sound past steps t mem r
+end SixInputCompact
+namespace SixInputCompact
+open SixInputPrefix
+def extras (dictionary : Array Nat) : Nat → Nat → List Nat
+  | 0, _ => []
+  | k+1, v => if v == 0 then [] else dictionary[v % 128-1]?.getD 0 :: extras dictionary k (v/128)
+def decodeState (dict : Array Nat) (total code : Nat) : State :=
+  let u := code % 4
+  let xs := wordsFor roots ((code/4) % 64) ++ extras dict 5 (code/256)
+  ⟨xs.foldr insertWord [],total-u,u⟩
+def SafeN (bank : Nat → Option State) (first len : Nat) :=
+  ∀ i, first ≤ i → i < first+len → ∀ t, bank i = some t → ¬Possible full target t
+theorem appendSafe {bank start a b} (x : SafeN bank start a) (y : SafeN bank (start+a) b) : SafeN bank start (a+b) := by
+  intro i lo hi
+  by_cases cut : i < start+a
+  · exact x i lo cut
+  · exact y i (by omega) (by omega)
+theorem noNext (i : Nat) (t : State) (h : (none : Option State) = some t) : ¬Possible full target t := by contradiction
+end SixInputCompact
+namespace SixInputCompact
+open SixInputPrefix
+def fieldsAt (pages : Array Nat) (width i : Nat) :=
+  let word := pages[i / 16]?.getD 0
+  (word >>> (width * (i % 16))) % (2^width)
+def pageBank (dict : Array Nat) (total n width : Nat) (pages : Array Nat) (i : Nat) : Option State :=
+  if i < n then some (decodeState dict total (fieldsAt pages width i)) else none
+def chunk (book : Codebook) (bank next : Nat → Option State) (width : Nat) : Nat → Nat → Nat → Bool
+  | _, 0, _ => true
+  | start, len+1, code =>
+    match bank start with
+    | none => false
+    | some s =>
+      let n := code % 2048
+      let bits := code / 2048
+      rowOK book next width s (bits % (2^n)) && chunk book bank next width (start+1) len (bits >>> n)
+theorem chunkSafe {book bank next width len start code}
+    (later : ∀ i t, next i = some t → ¬Possible full target t)
+    (pass : chunk book bank next width start len code = true) : SafeN bank start len := by
+  induction len generalizing start code with
+  | zero => intro i lo hi; omega
+  | succ n ih =>
+    cases e : bank start with
+    | none => simp [chunk,e] at pass
+    | some t =>
+       obtain ⟨ok,tail⟩ := Bool.and_eq_true_iff.mp (by simpa only [chunk,e] using pass)
+       intro i lo hi z get
+       by_cases eq : i=start
+       · subst i
+         rw [e] at get
+         exact Option.some.inj get ▸ rowOK_sound later ok
+       · exact ih tail _ (by omega) (by omega) _ get
+theorem pageAfter {dict total n width pages} (safe : SafeN (pageBank dict total n width pages) 0 n) :
+    ∀ i t, pageBank dict total n width pages i = some t → ¬Possible full target t := by
+  intro i t get
+  by_cases h : i<n
+  · exact safe i (by omega) (by omega) _ get
+  · simp [pageBank,h] at get
+end SixInputCompact
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open SixInputPrefix SixInputCompact MorningSuffix
+namespace FrontierProof
+def book : Codebook := ⟨[], #[0x3de5104,0x1924828,0x1ab,0x3186090,0x3f7d514,0x130c228,0x3de71c0,0x1514490,0x3de7184,0xa7,0xab,0x187,0x18b,0x97,0xd7,0x57,0x117,0x1c5,0x223,0x23,0x203,0x13,0x113,0x123,0x17,0x27,0x107,0x87,0x241,0x243,0x43,0x2b,0x8b,0x281,0x20b,0x7,0xb,0x10b,0xa3,0x125,0x143,0x103,0x53,0x3d6d104,0x3d7d514,0x5b,0x171c690,0x47,0x4b,0xf,0x2f,0x4f,0x1c9,0x19248a0,0x1c1,0xe5,0x1824828,0x120c228,0x31c1004,0x1414490,0x121,0x83,0x141,0x93,0x1104028,0x1b]⟩
+def arr0 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],9,2⟩]
+def at0 (j : Nat) : Option State := if j < arr0.size then arr0[j]? else none
+def arr1 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],8,2⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xfffff0f0fffff0f0,0xffffffff00000000],8,2⟩,
+⟨[0xaaaaaaaa00000000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],8,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffff0000ffff0000,0xffffffff00000000],8,2⟩]
+def at1 (j : Nat) : Option State := if j < arr1.size then arr1[j]? else none
+def arr2 : Array State := #[⟨[0xaaaaaaaa00000000,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],7,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000,0xffffffffcccccccc],7,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],7,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaa00000000,0xffffffff00000000],7,2⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,1⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f0fffff0f0,0xffffffff00000000],7,2⟩,
+⟨[0xaaaa000000000000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],7,2⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffffffff00000000],7,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xfffff0f000000000,0xffffffff00000000],7,2⟩,
+⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩]
+def at2 (j : Nat) : Option State := if j < arr2.size then arr2[j]? else none
+def arr3 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],6,2⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f0fffff0f0,0xffffffff00000000],7,1⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],7,1⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,1⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffffffff00000000],7,1⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f000000000,0xffffffff00000000],6,2⟩,
+⟨[0x5555ffffffffffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,1⟩,
+⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],6,2⟩]
+def at3 (j : Nat) : Option State := if j < arr3.size then arr3[j]? else none
+def arr4 : Array State := #[⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f000000000,0xffffffff00000000],6,1⟩,
+⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],6,1⟩]
+def at4 (j : Nat) : Option State := if j < arr4.size then arr4[j]? else none
+def at5 (_ : Nat) : Option State := none
+theorem sound5 : ∀ j t, at5 j = some t → ¬Possible full target t := by intro j t h; contradiction
+theorem g4_0 : chunk book at4 at5 0 0 2 0x22a8aa2a91a2a9ea488aa2a89a4892246922468aa2a2a63c9e813 = true := by decide +kernel
+theorem safe4 : SafeN at4 0 2 := (chunkSafe sound5 g4_0)
+theorem sound4 : ∀ j t, at4 j = some t → ¬Possible full target t := by
+  intro j t get
+  by_cases h : j < 2
+  · exact safe4 j (Nat.zero_le _) h t get
+  · have hn : ¬ j < arr4.size := h
+    simp [at4,hn] at get
+theorem g3_0 : chunk book at3 at4 0 0 4 0x2268aa2691a269f22a89a268f27c89a4891a2a9f24891a4891a2689a423962a8aa2a00a2a8aa468aa2a8aa468aa7a9222a8aa2692246922468aa2a3967c9ea5294a5294a5294a529225294a522064691a48922469224691a488aa2a83a2a95a2a8322aa025281a2a958db = true := by decide +kernel
+theorem g3_4 : chunk book at3 at4 0 4 4 0x22a8aa2a91a2a9ea488aa48922469224689a0e89a0c89a8094a0689a56898023e6268aa4689a488aa2691a26922469224692226a0a4689a262f63c9ea6a8320a8220280000166268aa268f24689a528aa2a89a7e8f24689a268989f = true := by decide +kernel
+theorem safe3 : SafeN at3 0 8 := (appendSafe (chunkSafe sound4 g3_0) (chunkSafe sound4 g3_4))
+theorem sound3 : ∀ j t, at3 j = some t → ¬Possible full target t := by
+  intro j t get
+  by_cases h : j < 8
+  · exact safe3 j (Nat.zero_le _) h t get
+  · have hn : ¬ j < arr3.size := h
+    simp [at3,hn] at get
+theorem g2_0 : chunk book at2 at3 0 0 4 0x91a4691a4691a4691a4691a4691a4691a6289a2a89a469220e922109220c9220a922069220289a004fe4691a488aa4691a469e24691a2a89a788aa4889a6a89a0089a0c89a0a8e20689a0289a004864691a48920009224891a469224891a4691a469222a8aa028aa5c8aa568aa0c8aa0a94a068aa564d6468aa488aa2a8aa269da269d226832269ca3881a269c226840c7 = true := by decide +kernel
+theorem g2_4 : chunk book at2 at3 0 4 4 0x22a8aa2a03a2a8aa468aa2a8aa468aa7a9222a922469224689a0289a5c89a0c89a0a94a0689a5689804526268aa468aa2692246922469224689a308f20e8f20c8f20a94a068f2028f2008f00c436a7c9ea5294a5294a52922528420e8a20c8a20a8a2088a2028a2008a0023a6260222689a269080689a3c898048f2268f22e89a3089a268ba288a0028f2268f2268b22e8f22e942288a23c8ba268f2268f24089a308f2268a2288a2408a2368f23c8f23e8f2328f22e8ba57 = true := by decide +kernel
+theorem g2_8 : chunk book at2 at3 0 8 4 0x26298a6298a5e992629526298a6297a360380097a5e982609825e96a0e8320c96a809620695a564d64691a4691a4691a5e91a4691a4691a4691a3091a4691a4698a2694a4602a4691a489226a9220c9220c9220a922089220280200666268aa2691a2689a528aa2a89a7e91a268c2268f20e8f20c8f20a90a068f2028f2008f008486268aa2691a269f22a89a7c89a4891a2a9f24891a4891a3c9aa3c8323c82a4281a3c80a3c8023c0193f = true := by decide +kernel
+theorem safe2 : SafeN at2 0 12 := (appendSafe (appendSafe (chunkSafe sound3 g2_0) (chunkSafe sound3 g2_4)) (chunkSafe sound3 g2_8))
+theorem sound2 : ∀ j t, at2 j = some t → ¬Possible full target t := by
+  intro j t get
+  by_cases h : j < 12
+  · exact safe2 j (Nat.zero_le _) h t get
+  · have hn : ¬ j < arr2.size := h
+    simp [at2,hn] at get
+theorem g1_0 : chunk book at1 at2 0 0 4 0x89a2689a2694a4c89a3c89a5489a308ca2689a528e23c89a3c898008f00c89a3494a528f24c89a3c89a3c902268da3c89a5294a52902528da3c8f23c8fa3c8ca4c87a5083a0c8325082a0881a5080a50802508429d9181491a3091a4691a4691a4e91a4691a368e24691a3091a3491a3291a308a24c91a3491a4691a348da4691a2802a2891a3491a468d2469224691a469224a91a4891a1083a44832448324482a448224480a008029d8981289a2689a42042268f22603a3c89a3c032268c22689a2e8a22802a3c89a268b22e8a2288f22e89a3c89a3c902268c23c89a288a228902288da3c8f23c8fa3c8ca1083a3a8323a82a0881a3a80a3a8023a0229d8a8068aa308aa2a8aa2a8e0048aa268a802898008aa2a8c22a8d2288da288d2268ca2a8c22a8aa288a2268aa268b22e8a22889a2c8aa268aa268aa288a22689a1083a24802248322482a0881a2480a2480289 = true := by decide +kernel
+theorem g1_4 : chunk book at1 at2 0 4 3 0x91a308c24691a468c24691a4698a2691a3091a4691a4691a46898128aa468c2468c2468da468d2468ca4698a30992260322a8b24691a468c2469224691a4692246922468fa0e8fa0c8fa0c8fa0a822068fa0280200a9e308c2308c2328c264932308c2308da4e8ca30040048da369ba3287a30902368ca3099a409b23e8ca149aa0c8321482a6881a1480a00801b798a6298a649981698a5e992629526298a6298a6297a6498a5498a6298a5e8d80e00a5e97a6097a6097a5a80a5a9720c8325a82a5881a56959c1 = true := by decide +kernel
+theorem safe1 : SafeN at1 0 7 := (appendSafe (chunkSafe sound2 g1_0) (chunkSafe sound2 g1_4))
+theorem sound1 : ∀ j t, at1 j = some t → ¬Possible full target t := by
+  intro j t get
+  by_cases h : j < 7
+  · exact safe1 j (Nat.zero_le _) h t get
+  · have hn : ¬ j < arr1.size := h
+    simp [at1,hn] at get
+theorem g0_0 : chunk book at0 at1 0 0 1 0x321e86a1e8880a87a128780801a1e882208580484a1e0080085a1684a1c86a1885a1286a1885a1484a1083a0c8320482a0881a0480a00801bb = true := by decide +kernel
+theorem safe0 : SafeN at0 0 1 := (chunkSafe sound1 g0_0)
+theorem sound0 : ∀ j t, at0 j = some t → ¬Possible full target t := by
+  intro j t get
+  by_cases h : j < 1
+  · exact safe0 j (Nat.zero_le _) h t get
+  · have hn : ¬ j < arr0.size := h
+    simp [at0,hn] at get
+end FrontierProof
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
@@ -1889,18 +2296,29 @@ theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool =>
   have sampleTarget : ∀ r : Fin 64, target.testBit (tableIndex (fun i : Fin 6 => r.val.testBit i.val)) = target.testBit r.val := by decide
   have rep (i : Fin 64) : C.eval (sample i) = target.testBit i.val := (eval _).trans (sampleTarget i)
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
-  have binary : 10 ≤ b := by
+  have binary : 9 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 9 u).words [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] (rootState 9 u).bin = true := by
-      change Matrix.binateClique roots [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] 9 = true
+    have chk : Matrix.binateClique (rootState 8 u).words [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] (rootState 8 u).bin = true := by
+      change Matrix.binateClique roots [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] 8 = true
       decide +kernel
-    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 9; omega,by rfl,run⟩
-  have drop := checked_chain_bound (r := 0) (xs := [32,36,37,45,61,63]) run (by decide)
-  have many : 2 ≤ successiveDrops target 0 [32,36,37,45,61,63] := by decide
+    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 8; omega,by rfl,run⟩
+  have drop := checked_chain_bound (r := 0) (xs := [32,48,49,57,61,63]) run (by decide)
+  have many : 2 ≤ successiveDrops target 0 [32,48,49,57,61,63] := by decide
   have inv : 2 ≤ u := by
     by_contra! small
     have choices : u = 0 ∨ u = 1 := by omega
     rcases choices with h|h <;> subst u <;> norm_num at drop <;> omega
-  omega
-end PEqualNP.Outside.Co_sensitivity_lower_127821
-theorem PEqualNP.Outside.Co_sensitivity_lower_127821 : ∀ s : Nat, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (1233910565584024124 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) s → 12 ≤ s := PEqualNP.Outside.Co_sensitivity_lower_127821.checkedFloor
+  by_contra! low
+  have bad := FrontierProof.sound0 0 (rootState 9 2) (by decide +kernel)
+  apply bad
+  exact ⟨b,u,by change b ≤ 9; omega,by change u ≤ 2; omega,run⟩
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [2, 5]⟩, ⟨.not, [6]⟩, ⟨.and, [0, 4]⟩, ⟨.not, [8]⟩, ⟨.or, [1, 5]⟩, ⟨.and, [7, 10]⟩, ⟨.and, [3, 11]⟩, ⟨.or, [2, 4]⟩, ⟨.and, [5, 13]⟩, ⟨.or, [0, 14]⟩, ⟨.and, [9, 15]⟩, ⟨.or, [12, 16]⟩], 17⟩
+end PEqualNP.Outside.V_meta_129416__k12
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem PEqualNP.Outside.V_meta_129416__k12 :
+  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 12 ∧
+  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 12 ≤ t := by
+  constructor
+  · exact ⟨PEqualNP.Outside.V_meta_129416__k12.witness, by simp [PEqualNP.Outside.V_meta_129416__k12.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
+  · exact PEqualNP.Outside.V_meta_129416__k12.checkedFloor
