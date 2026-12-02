@@ -2301,6 +2301,7 @@ lemma lower_signed_slice {roots other : List Nat} {T G : Nat}
     | false => exact obs_not_const hG0 hGlt hGb0
     | true =>
       intro hconst
+      simp only [if_true] at hconst
       exact obs_not_const hG0 hGlt hGb0 (by simpa only [invW_inv] using invW_const hconst)
   obtain ⟨q, next, hq, hav, hbound⟩ :=
     contraction hnc (restrict_run f (live_to_run run front nd fe))
@@ -2309,7 +2310,9 @@ lemma lower_signed_slice {roots other : List Nat} {T G : Nat}
     rw [rel] at hav
     cases inv with
     | false => exact hav
-    | true => simpa only [invW_inv] using avail_inv hav
+    | true =>
+      simp only [if_true] at hav
+      simpa only [invW_inv] using avail_inv hav
   have hlo := prior q next hq hg
   have hmass : singles.card ≤ wmass ((front.map obs).map (restrictW f)) := by
     simp only [front, List.map_append, wmass_append]
@@ -2405,7 +2408,6 @@ lemma checkedCircuit : ∀ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.Met
       rw [sum_eq_packInput6]
       have h : ∀ j : Row, (packInput6 (evalInput6 j)).val = j.val % 64 := by decide +kernel
       exact h r
-    dsimp only at h1
     rw [hsum] at h1
     exact h1.trans (testBit_rep64 17242012787963546176 hT6lt r).symm
   obtain ⟨k, S, hk, hlive, hsub⟩ := sw_extract_full_6 T hT0 hTlt hTb0 C.gates C.output hlegal heR
