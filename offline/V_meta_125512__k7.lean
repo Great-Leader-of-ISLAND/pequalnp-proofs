@@ -1,6 +1,6 @@
 import PEqualNP.Defs
 /- Structural framework from L3G5, merged upstream PR 142882. -/
-namespace PEqualNP.Outside.Co_saturated_palette_trace
+namespace PEqualNP.Outside.V_meta_125512__k7
 
 namespace CircuitNormalization
 
@@ -866,7 +866,7 @@ theorem root_live {d out s : Nat} {raw : List Nat} {S : Finset Nat}
   obtain ⟨i,j,dom,diff,other⟩ := essential x xraw
   exact diff (r.agree i j dom (fun w hw => other w (sub w hw) (fun eq => missing (eq ▸ hw))))
 def full : Nat := 18446744073709551615
-def target : Nat := 1233910565584024124
+def target : Nat := 432069582514028286
 def roots : List Nat := [12297829382473034410,14757395258967641292,17361641481138401520,
   18374966859414961920,18446462603027742720,18446744069414584320]
 def sample (r : Fin 64) : List Bool := List.ofFn (fun i : Fin 6 => r.val.testBit i.val)
@@ -1738,248 +1738,6 @@ private theorem binaryCore {d out a b c ka kb tail k s} (ab : a ≠ b)
     exact ⟨r,q,vp.1,vq.1,yo,by simpa [vp.2.1,vq.2.1] using diff⟩
 private theorem noLoop (d out : Nat) (S : Finset Nat) : ∀ i, ¬Clash d out S i i :=
   fun _ h => h.1 rfl
-/- The same marked palettes, with the colouring function kept explicitly. -/
-def ColorOK (R : Nat → Nat → Prop) (P : Nat → Prop) (S : Finset Nat)
-    (k : Nat) (c : Nat → Nat) : Prop :=
-  (∀ t ∈ S, c t < k) ∧ (∀ i ∈ S, ∀ j ∈ S, R i j → c i ≠ c j) ∧
-  (∀ i ∈ S, P i → 0 < c i) ∧ 0 < k
-
-def paint (a k : Nat) (c : Nat → Nat) (i : Nat) : Nat := if i = a then k else c i
-
-private theorem addColor_explicit {R : Nat → Nat → Prop} (ir : ∀ i, ¬R i i)
-    {P S k c} (h : ColorOK R P S k c) (a : Nat) : ColorOK R P (insert a S) (k+1) (paint a k c) := by
-  obtain ⟨lt,diff,positive,nonzero⟩ := h
-  refine ⟨?_, ?_, ?_, by omega⟩
-  · intro t ht
-    by_cases e : t = a
-    · simpa [paint,e] using Nat.lt_succ_self k
-    · have mem := (Finset.mem_insert.mp ht).resolve_left e
-      simpa [paint,e] using Nat.lt_succ_of_lt (lt t mem)
-  · intro i hi j hj hrel
-    by_cases x : i = a <;> by_cases y : j = a
-    · subst i; subst j; exact (ir a hrel).elim
-    · have mem := (Finset.mem_insert.mp hj).resolve_left y
-      simpa [paint,x,y] using Nat.ne_of_gt (lt j mem)
-    · have mem := (Finset.mem_insert.mp hi).resolve_left x
-      simpa [paint,x,y] using Nat.ne_of_lt (lt i mem)
-    · simpa [paint,x,y] using diff i ((Finset.mem_insert.mp hi).resolve_left x)
-        j ((Finset.mem_insert.mp hj).resolve_left y) hrel
-  · intro i hi mark
-    by_cases eq : i = a
-    · simpa [paint,eq] using nonzero
-    · simpa [paint,eq] using positive _ ((Finset.mem_insert.mp hi).resolve_left eq) mark
-
-private theorem pullPalette_explicit {R Q : Nat → Nat → Prop} {P V : Nat → Prop}
-    {A B : Finset Nat} {k : Nat} {c : Nat → Nat}
-    (mu : Nat → Nat) (mapMem : ∀ i ∈ A, mu i ∈ B)
-    (mapEdge : ∀ i ∈ A, ∀ j ∈ A, R i j → Q (mu i) (mu j))
-    (forward : ∀ i ∈ A, P i → V (mu i)) (h : ColorOK Q V B k c) :
-    ColorOK R P A k (fun i => c (mu i)) := by
-  obtain ⟨lt,diff,positive,nonzero⟩ := h
-  exact ⟨fun i hi => lt _ (mapMem i hi),
-    fun i hi j hj edge => diff _ (mapMem i hi) _ (mapMem j hj) (mapEdge i hi j hj edge),
-    fun i hi hp => positive _ (mapMem i hi) (forward i hi hp),nonzero⟩
-
-private theorem unaryCore_explicit {d out a tail keep k} {colors : Nat → Nat} (an : a ∉ tail)
-    (fresh : inverter d a ∉ Uold a tail)
-    (pal : ColorOK (Clash d out (Ukid d a keep tail)) (Binate d out (Ukid d a keep tail))
-      (Ukid d a keep tail) k colors) :
-    ColorOK (Clash d out (Uold a tail)) (Binate d out (Uold a tail)) (optional tail (!keep) a) k
-      (fun i => colors (umap d a i)) := by
-  let K := optional tail (!keep) a
-  have gone (i : Nat) (hi : i ∈ K) : i = a → keep = false := by
-    intro eq
-    subst i
-    rcases opt_mem.mp hi with inT | ⟨dropped,_⟩
-    · exact (an inT).elim
-    · simpa using dropped
-  have old (i : Nat) (hi : i ∈ K) : i ∈ Uold a tail := by
-    rcases opt_mem.mp hi with it | ⟨_,it⟩
-    · exact Finset.mem_insert_of_mem it
-    · exact Finset.mem_insert.mpr (Or.inl it)
-  apply pullPalette_explicit (umap d a) _ _ _ pal
-  · intro i hi
-    by_cases hit : i = a
-    · simp [umap,hit,Ukid]
-    · have it : i ∈ tail := (opt_mem.mp hi).resolve_right (fun h => hit h.2)
-      exact unary_members.mpr (by simp [umap,hit,it])
-  · intro i hi j hj edge
-    apply mapClash (K:=K) (umap d a) _ _ _ hi hj edge
-    · intro u hu v hv ev
-      have ne := ev.1
-      by_cases ua : u = a <;> by_cases va : v = a
-      · exact (ne (ua.trans va.symm)).elim
-      · simp [umap,ua,va]
-        exact fun eq => fresh (eq ▸ old v hv)
-      · simp [umap,ua,va]
-        exact fun eq => fresh (eq.symm ▸ old u hu)
-      · simpa [umap,ua,va] using ne
-    · intro u hu p sp
-      exact unarySense an (gone u hu) sp
-    · intro u _ p q sp sq diff
-      by_cases hit : u = a
-      · subst u
-        simpa [umap,inverter_bit sp.1,inverter_bit sq.1] using diff
-      · simpa [umap,hit] using diff
-  · intro i hi mark
-    obtain ⟨r,q,sp,sq,yo,diff⟩ := mark
-    refine ⟨r,q,unarySense an (gone i hi) sp,unarySense an (gone i hi) sq,yo,?_⟩
-    by_cases hit : i=a
-    · subst i
-      simpa [umap,inverter_bit sp.1,inverter_bit sq.1] using diff
-    · simpa [umap,hit] using diff
-
-private theorem binaryCore_explicit {d out a b c ka kb tail k s} {colors : Nat → Nat}
-    (ab : a ≠ b) (an : a ∉ tail) (bn : b ∉ tail)
-    (fresh : gateOut d c a b ∉ Bold a b tail)
-    (child : Run d out s (Bkid d a b c ka kb tail))
-    (pal : ColorOK (Clash d out (Bkid d a b c ka kb tail)) (Binate d out (Bkid d a b c ka kb tail))
-      (Bkid d a b c ka kb tail) k colors) :
-    ColorOK (Clash d out (Bold a b tail)) (Binate d out (Bold a b tail)) (core a b ka kb tail) k
-      (fun i => colors (bmap d a b c i)) := by
-  let K := core a b ka kb tail
-  have before (i : Nat) (hi : i ∈ K) : i ∈ Bold a b tail := by
-    rcases core_mem.mp hi with ti | ⟨_,eb⟩ | ⟨_,ea⟩
-    · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem ti)
-    · simp [Bold,eb]
-    · simp [Bold,ea]
-  have dropA (i : Nat) (hi : i ∈ K) : i = a → ka = false := by
-    rintro rfl
-    rcases core_mem.mp hi with ti | ⟨_,eb⟩ | ⟨dropped,_⟩
-    · exact (an ti).elim
-    · exact (ab eb).elim
-    · exact dropped
-  have dropB (i : Nat) (hi : i ∈ K) : i = b → kb = false := by
-    rintro rfl
-    rcases core_mem.mp hi with ti | ⟨dropped,_⟩ | ⟨_,ea⟩
-    · exact (bn ti).elim
-    · exact dropped
-    · exact (ab ea.symm).elim
-  have other (v w : Nat) (hv : v ∈ K) (ne : v ≠ w) (vi : v = a ∨ v = b)
-      (wi : w = a ∨ w = b) {r} (sv : Sense d out (Bold a b tail) v r) : w.testBit r = c := by
-    have tr := binaryLift ab an bn (dropA v hv) (dropB v hv) child sv
-    rcases vi with va | vb <;> rcases wi with wa | wb
-    · exact (ne (va.trans wa.symm)).elim
-    · exact wb ▸ tr.2.2.1 va
-    · exact wa ▸ tr.2.2.2 vb
-    · exact (ne (vb.trans wb.symm)).elim
-  apply pullPalette_explicit (bmap d a b c) _ _ _ pal
-  · intro i hi
-    by_cases inside : i = a ∨ i = b
-    · simp [bmap,inside,Bkid]
-    · have ti : i ∈ tail := by
-        rcases core_mem.mp hi with ti | ⟨_,eb⟩ | ⟨_,ea⟩
-        · exact ti
-        · exact (inside (Or.inr eb)).elim
-        · exact (inside (Or.inl ea)).elim
-      exact binary_members.mpr (by simp [bmap,inside,ti])
-  · intro i hi j hj edge
-    apply mapClash (K:=K) (bmap d a b c) _ _ _ hi hj edge
-    · intro v hv w hw oldEdge
-      by_cases vi : v = a ∨ v = b <;> by_cases wi : w = a ∨ w = b
-      · obtain ⟨ne,p,q,vp,wp,vq,wq,contr⟩ := oldEdge
-        have sv := (other w v hw ne.symm wi vi wp).trans (other w v hw ne.symm wi vi wq).symm
-        have sw := (other v w hv ne vi wi vp).trans (other v w hv ne vi wi vq).symm
-        exact (contr.elim (fun h => h sv) (fun h => h sw)).elim
-      · simp [bmap,vi,wi]
-        exact fun eq => fresh (eq ▸ before w hw)
-      · simp [bmap,vi,wi]
-        exact fun eq => fresh (eq.symm ▸ before v hv)
-      · simpa [bmap,vi,wi] using oldEdge.1
-    · intro v hv p sp
-      exact (binaryLift ab an bn (dropA v hv) (dropB v hv) child sp).1
-    · intro v hv p q sp sq neq
-      have ep := (binaryLift ab an bn (dropA v hv) (dropB v hv) child sp).2.1
-      have eq := (binaryLift ab an bn (dropA v hv) (dropB v hv) child sq).2.1
-      simpa [ep,eq] using neq
-  · intro i hi mark
-    obtain ⟨r,q,sp,sq,yo,diff⟩ := mark
-    have vp := binaryLift ab an bn (dropA i hi) (dropB i hi) child sp
-    have vq := binaryLift ab an bn (dropA i hi) (dropB i hi) child sq
-    exact ⟨r,q,vp.1,vq.1,yo,by simpa [vp.2.1,vq.2.1] using diff⟩
-
-/- A palette trace records one consistently chosen coloring of every state. -/
-def unaryPaint (d a : Nat) (keep : Bool) (k : Nat) (colors : Nat → Nat) : Nat → Nat :=
-  let pulled := fun i => colors (umap d a i)
-  if keep then paint a k pulled else pulled
-
-def binaryPaint (d a b : Nat) (op keepA keepB : Bool) (k : Nat)
-    (colors : Nat → Nat) : Nat → Nat :=
-  let pulled := fun i => colors (bmap d a b op i)
-  let withB := if keepB then paint b k pulled else pulled
-  if keepA then paint a (k + keepB.toNat) withB else withB
-
-inductive PaletteRun (d out : Nat) : Nat → Nat → Finset Nat → Nat → (Nat → Nat) → Prop
-  | done : PaletteRun d out 0 0 {out} 1 (fun _ => 0)
-  | unary {s u : Nat} {tail : Finset Nat} (a : Nat) (keep : Bool)
-      (notTail : a ∉ tail) (fresh : inverter d a ∉ insert a tail)
-      (useful : Nonconstant d (inverter d a)) {k : Nat} {colors : Nat → Nat}
-      (child : PaletteRun d out s u (insert (inverter d a) (optional tail keep a)) k colors)
-      (valid : ColorOK (Clash d out (insert a tail)) (Binate d out (insert a tail))
-        (insert a tail) (k + keep.toNat) (unaryPaint d a keep k colors)) :
-      PaletteRun d out s (u+1) (insert a tail) (k + keep.toNat) (unaryPaint d a keep k colors)
-  | binary {s u : Nat} {tail : Finset Nat} (a b : Nat) (op keepA keepB : Bool)
-      (distinct : a ≠ b) (aNew : a ∉ tail) (bNew : b ∉ tail)
-      (fresh : gateOut d op a b ∉ insert a (insert b tail))
-      (useful : Nonconstant d (gateOut d op a b)) {k : Nat} {colors : Nat → Nat}
-      (child : PaletteRun d out s u
-        (insert (gateOut d op a b) (optional (optional tail keepB b) keepA a)) k colors)
-      (valid : ColorOK (Clash d out (insert a (insert b tail))) (Binate d out (insert a (insert b tail)))
-        (insert a (insert b tail)) (k + keepB.toNat + keepA.toNat)
-        (binaryPaint d a b op keepA keepB k colors)) :
-      PaletteRun d out (s+1) u (insert a (insert b tail)) (k + keepB.toNat + keepA.toNat)
-        (binaryPaint d a b op keepA keepB k colors)
-
-theorem paletteRun_of_twoRun {d out b u : Nat} {S : Finset Nat}
-    (run : SixInputPrefix.TwoRun d out b u S) :
-    ∃ k colors, PaletteRun d out b u S k colors ∧
-      ColorOK (Clash d out S) (Binate d out S) S k colors ∧ k + S.card = b + 2 := by
-  induction run with
-  | done =>
-    refine ⟨1, fun _ => 0, .done, ⟨by simp, ?_, ?_, by decide⟩, by simp⟩
-    · intro i hi j hj e
-      have eq := (Finset.mem_singleton.mp hi).trans (Finset.mem_singleton.mp hj).symm
-      exact (e.1 eq).elim
-    · intro i hi mark
-      have eq := Finset.mem_singleton.mp hi
-      obtain ⟨r,q,_,_,same,different⟩ := mark
-      exact False.elim (different (eq ▸ same))
-  | @unary s u tail a keep an fresh useful child ih =>
-    obtain ⟨k,colors,palette,valid,cost⟩ := ih
-    have hcore := unaryCore_explicit (d:=d) (a:=a) (keep:=keep) an fresh valid
-    have nt : inverter d a ∉ tail := fun hi => fresh (Finset.mem_insert_of_mem hi)
-    have na : inverter d a ≠ a := fun e => fresh (by rw [e]; exact Finset.mem_insert_self _ _)
-    have parent : ColorOK (Clash d out (insert a tail)) (Binate d out (insert a tail))
-        (insert a tail) (k + keep.toNat) (unaryPaint d a keep k colors) := by
-      cases keep
-      · simpa [unaryPaint,Uold,CircuitNormalization.optional] using hcore
-      · have ext := addColor_explicit (noLoop _ _ _) hcore a
-        simpa [unaryPaint,Uold,CircuitNormalization.optional] using ext
-    refine ⟨_,_,.unary a keep an fresh useful palette parent,parent,?_⟩
-    cases keep <;> simp [CircuitNormalization.optional,Finset.card_insert_of_notMem,an,nt,na] at cost ⊢ <;> omega
-  | @binary s u tail a b op ka kb ab an bn fresh useful child ih =>
-    obtain ⟨k,colors,palette,valid,cost⟩ := ih
-    obtain ⟨_,oldRun⟩ := child.binRun.oldRun
-    have hcore := binaryCore_explicit (d:=d) (a:=a) (b:=b) (ka:=ka) (kb:=kb)
-      ab an bn fresh oldRun valid
-    have nt : gateOut d op a b ∉ tail := fun h => fresh (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h))
-    have ha : gateOut d op a b ≠ a := fun e => fresh (by rw [e]; exact Finset.mem_insert_self _ _)
-    have hb : gateOut d op a b ≠ b := fun e => fresh (by rw [e]; simp)
-    have parent : ColorOK (Clash d out (insert a (insert b tail)))
-        (Binate d out (insert a (insert b tail))) (insert a (insert b tail))
-        (k + kb.toNat + ka.toNat) (binaryPaint d a b op ka kb k colors) := by
-      cases ka <;> cases kb
-      · simpa [binaryPaint,Bold,core,CircuitNormalization.optional] using hcore
-      · have ext := addColor_explicit (noLoop _ _ _) hcore b
-        simpa [binaryPaint,Bold,core,CircuitNormalization.optional,Finset.insert_comm] using ext
-      · have ext := addColor_explicit (noLoop _ _ _) hcore a
-        simpa [binaryPaint,Bold,core,CircuitNormalization.optional] using ext
-      · have ext := addColor_explicit (noLoop _ _ _) (addColor_explicit (noLoop _ _ _) hcore b) a
-        simpa [binaryPaint,Bold,core,CircuitNormalization.optional] using ext
-    refine ⟨_,_,.binary a b op ka kb ab an bn fresh useful palette parent,parent,?_⟩
-    cases ka <;> cases kb <;>
-      simp [CircuitNormalization.optional,Finset.card_insert_of_notMem,an,bn,ab,nt,ha,hb] at cost ⊢ <;> omega
-
 theorem result {d out b S} (h : BinRun d out b S) :
     ∃ k, MColor (Clash d out S) (Binate d out S) S k ∧ k + S.card ≤ b + 2 := by
   induction h with
@@ -2126,28 +1884,33 @@ end MorningSuffix.Matrix
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 12 ≤ s := by
+theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 7 ≤ s := by
   obtain ⟨C,fan,size,eval⟩ := ok
   have sampleTarget : ∀ r : Fin 64, target.testBit (tableIndex (fun i : Fin 6 => r.val.testBit i.val)) = target.testBit r.val := by decide
   have rep (i : Fin 64) : C.eval (sample i) = target.testBit i.val := (eval _).trans (sampleTarget i)
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
-  have binary : 10 ≤ b := by
+  have binary : 6 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 9 u).words [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] (rootState 9 u).bin = true := by
-      change Matrix.binateClique roots [12297829382473034410,14757395258967641292,17361641481138401520,18374966859414961920,18446744069414584320] 9 = true
+    have chk : Matrix.binateClique (rootState 5 u).words [12297829382473034410] (rootState 5 u).bin = true := by
+      change Matrix.binateClique roots [12297829382473034410] 5 = true
       decide +kernel
-    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 9; omega,by rfl,run⟩
-  have drop := checked_chain_bound (r := 0) (xs := [32,36,37,45,61,63]) run (by decide)
-  have many : 2 ≤ successiveDrops target 0 [32,36,37,45,61,63] := by decide
-  have inv : 2 ≤ u := by
+    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 5; omega,by rfl,run⟩
+  have drop := checked_chain_bound (r := 0) (xs := [32,48,56,60,62,63]) run (by decide)
+  have many : 1 ≤ successiveDrops target 0 [32,48,56,60,62,63] := by decide
+  have inv : 1 ≤ u := by
     by_contra! small
-    have choices : u = 0 ∨ u = 1 := by omega
-    rcases choices with h|h <;> subst u <;> norm_num at drop <;> omega
+    have h : u = 0 := by omega
+    subst u
+    norm_num at drop
+    omega
   omega
-end PEqualNP.Outside.Co_saturated_palette_trace
-
-theorem PEqualNP.Outside.Co_saturated_palette_trace : ∀ {d out b u : Nat} {S : Finset Nat},
-  PEqualNP.Outside.Co_saturated_palette_trace.SixInputPrefix.TwoRun d out b u S →
-  ∃ k colors, PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.MarkedProof.PaletteRun d out b u S k colors ∧
-    PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.MarkedProof.ColorOK (PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.Clash d out S) (PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.Binate d out S) S k colors ∧
-    k + S.card = b + 2 := PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.MarkedProof.paletteRun_of_twoRun
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 2]⟩, ⟨.or, [1, 6]⟩, ⟨.and, [6, 3]⟩, ⟨.or, [7, 4]⟩, ⟨.and, [8, 5]⟩, ⟨.not, [10]⟩, ⟨.and, [11, 9]⟩], 12⟩
+end PEqualNP.Outside.V_meta_125512__k7
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem PEqualNP.Outside.V_meta_125512__k7 :
+  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (432069582514028286 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 7 ∧
+  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (432069582514028286 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 7 ≤ t := by
+  constructor
+  · exact ⟨PEqualNP.Outside.V_meta_125512__k7.witness, by simp [PEqualNP.Outside.V_meta_125512__k7.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
+  · exact PEqualNP.Outside.V_meta_125512__k7.checkedFloor

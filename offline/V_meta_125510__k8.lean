@@ -1,6 +1,6 @@
 import PEqualNP.Defs
 /- Structural framework from L3G5, merged upstream PR 142882. -/
-namespace PEqualNP.Outside.V_meta_129416__k12
+namespace PEqualNP.Outside.V_meta_125510__k8
 
 namespace CircuitNormalization
 
@@ -866,7 +866,7 @@ theorem root_live {d out s : Nat} {raw : List Nat} {S : Finset Nat}
   obtain ⟨i,j,dom,diff,other⟩ := essential x xraw
   exact diff (r.agree i j dom (fun w hw => other w (sub w hw) (fun eq => missing (eq ▸ hw))))
 def full : Nat := 18446744073709551615
-def target : Nat := 6869678259253079722
+def target : Nat := 71963766898207402
 def roots : List Nat := [12297829382473034410,14757395258967641292,17361641481138401520,
   18374966859414961920,18446462603027742720,18446744069414584320]
 def sample (r : Fin 64) : List Bool := List.ofFn (fun i : Fin 6 => r.val.testBit i.val)
@@ -2201,124 +2201,90 @@ theorem pageAfter {dict total n width pages} (safe : SafeN (pageBank dict total 
   · exact safe i (by omega) (by omega) _ get
   · simp [pageBank,h] at get
 end SixInputCompact
-set_option maxRecDepth 100000
-set_option maxHeartbeats 4000000
 open SixInputPrefix SixInputCompact MorningSuffix
-namespace FrontierProof
-def book : Codebook := ⟨[], #[0x3de5104,0x1924828,0x1ab,0x3186090,0x3f7d514,0x130c228,0x3de71c0,0x1514490,0x3de7184,0xa7,0xab,0x187,0x18b,0x97,0xd7,0x57,0x117,0x1c5,0x223,0x23,0x203,0x13,0x113,0x123,0x17,0x27,0x107,0x87,0x241,0x243,0x43,0x2b,0x8b,0x281,0x20b,0x7,0xb,0x10b,0xa3,0x125,0x143,0x103,0x53,0x3d6d104,0x3d7d514,0x5b,0x171c690,0x47,0x4b,0xf,0x2f,0x4f,0x1c9,0x19248a0,0x1c1,0xe5,0x1824828,0x120c228,0x31c1004,0x1414490,0x121,0x83,0x141,0x93,0x1104028,0x1b]⟩
-def arr0 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],9,2⟩]
+namespace BudgetB6U1
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+def book : Codebook := ⟨[], #[0x43,0x83,0x23,0x13]⟩
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+def arr0 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],6,1⟩]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
 def at0 (j : Nat) : Option State := if j < arr0.size then arr0[j]? else none
-def arr1 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],8,2⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xfffff0f0fffff0f0,0xffffffff00000000],8,2⟩,
-⟨[0xaaaaaaaa00000000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],8,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffff0000ffff0000,0xffffffff00000000],8,2⟩]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+def arr1 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xc0c0c0c0c0c0c0c0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],5,1⟩]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
 def at1 (j : Nat) : Option State := if j < arr1.size then arr1[j]? else none
-def arr2 : Array State := #[⟨[0xaaaaaaaa00000000,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],7,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000,0xffffffffcccccccc],7,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],7,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffaaaa00000000,0xffffffff00000000],7,2⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],8,1⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f0fffff0f0,0xffffffff00000000],7,2⟩,
-⟨[0xaaaa000000000000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],7,2⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffffffff00000000],7,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xfffff0f000000000,0xffffffff00000000],7,2⟩,
-⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],7,2⟩]
-def at2 (j : Nat) : Option State := if j < arr2.size then arr2[j]? else none
-def arr3 : Array State := #[⟨[0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffaaaaffffaaaa,0xffffffff00000000],6,2⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f0fffff0f0,0xffffffff00000000],7,1⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000,0xffffffffcccccccc],7,1⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f000000000,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,1⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff000000000000,0xffffffff00000000],7,1⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f000000000,0xffffffff00000000],6,2⟩,
-⟨[0x5555ffffffffffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xffff0000ffff0000,0xffffffff00000000],7,1⟩,
-⟨[0xaaaa0000aaaa0000,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],6,2⟩]
-def at3 (j : Nat) : Option State := if j < arr3.size then arr3[j]? else none
-def arr4 : Array State := #[⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xcccccccccccccccc,0xf0f0f0f0f0f0f0f0,0xff00ff00ff00ff00,0xfffff0f000000000,0xffffffff00000000],6,1⟩,
-⟨[0x5555ffff5555ffff,0xaaaaaaaaaaaaaaaa,0xf0f0f0f0f0f0f0f0,0xff00ff00cc00cc00,0xffff0000ffff0000,0xffffffff00000000],6,1⟩]
-def at4 (j : Nat) : Option State := if j < arr4.size then arr4[j]? else none
-def at5 (_ : Nat) : Option State := none
-theorem sound5 : ∀ j t, at5 j = some t → ¬Possible full target t := by intro j t h; contradiction
-theorem g4_0 : chunk book at4 at5 0 0 2 0x22a8aa2a91a2a9ea488aa2a89a4892246922468aa2a2a63c9e813 = true := by decide +kernel
-theorem safe4 : SafeN at4 0 2 := (chunkSafe sound5 g4_0)
-theorem sound4 : ∀ j t, at4 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases h : j < 2
-  · exact safe4 j (Nat.zero_le _) h t get
-  · have hn : ¬ j < arr4.size := h
-    simp [at4,hn] at get
-theorem g3_0 : chunk book at3 at4 0 0 4 0x2268aa2691a269f22a89a268f27c89a4891a2a9f24891a4891a2689a423962a8aa2a00a2a8aa468aa2a8aa468aa7a9222a8aa2692246922468aa2a3967c9ea5294a5294a5294a529225294a522064691a48922469224691a488aa2a83a2a95a2a8322aa025281a2a958db = true := by decide +kernel
-theorem g3_4 : chunk book at3 at4 0 4 4 0x22a8aa2a91a2a9ea488aa48922469224689a0e89a0c89a8094a0689a56898023e6268aa4689a488aa2691a26922469224692226a0a4689a262f63c9ea6a8320a8220280000166268aa268f24689a528aa2a89a7e8f24689a268989f = true := by decide +kernel
-theorem safe3 : SafeN at3 0 8 := (appendSafe (chunkSafe sound4 g3_0) (chunkSafe sound4 g3_4))
-theorem sound3 : ∀ j t, at3 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases h : j < 8
-  · exact safe3 j (Nat.zero_le _) h t get
-  · have hn : ¬ j < arr3.size := h
-    simp [at3,hn] at get
-theorem g2_0 : chunk book at2 at3 0 0 4 0x91a4691a4691a4691a4691a4691a4691a6289a2a89a469220e922109220c9220a922069220289a004fe4691a488aa4691a469e24691a2a89a788aa4889a6a89a0089a0c89a0a8e20689a0289a004864691a48920009224891a469224891a4691a469222a8aa028aa5c8aa568aa0c8aa0a94a068aa564d6468aa488aa2a8aa269da269d226832269ca3881a269c226840c7 = true := by decide +kernel
-theorem g2_4 : chunk book at2 at3 0 4 4 0x22a8aa2a03a2a8aa468aa2a8aa468aa7a9222a922469224689a0289a5c89a0c89a0a94a0689a5689804526268aa468aa2692246922469224689a308f20e8f20c8f20a94a068f2028f2008f00c436a7c9ea5294a5294a52922528420e8a20c8a20a8a2088a2028a2008a0023a6260222689a269080689a3c898048f2268f22e89a3089a268ba288a0028f2268f2268b22e8f22e942288a23c8ba268f2268f24089a308f2268a2288a2408a2368f23c8f23e8f2328f22e8ba57 = true := by decide +kernel
-theorem g2_8 : chunk book at2 at3 0 8 4 0x26298a6298a5e992629526298a6297a360380097a5e982609825e96a0e8320c96a809620695a564d64691a4691a4691a5e91a4691a4691a4691a3091a4691a4698a2694a4602a4691a489226a9220c9220c9220a922089220280200666268aa2691a2689a528aa2a89a7e91a268c2268f20e8f20c8f20a90a068f2028f2008f008486268aa2691a269f22a89a7c89a4891a2a9f24891a4891a3c9aa3c8323c82a4281a3c80a3c8023c0193f = true := by decide +kernel
-theorem safe2 : SafeN at2 0 12 := (appendSafe (appendSafe (chunkSafe sound3 g2_0) (chunkSafe sound3 g2_4)) (chunkSafe sound3 g2_8))
-theorem sound2 : ∀ j t, at2 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases h : j < 12
-  · exact safe2 j (Nat.zero_le _) h t get
-  · have hn : ¬ j < arr2.size := h
-    simp [at2,hn] at get
-theorem g1_0 : chunk book at1 at2 0 0 4 0x89a2689a2694a4c89a3c89a5489a308ca2689a528e23c89a3c898008f00c89a3494a528f24c89a3c89a3c902268da3c89a5294a52902528da3c8f23c8fa3c8ca4c87a5083a0c8325082a0881a5080a50802508429d9181491a3091a4691a4691a4e91a4691a368e24691a3091a3491a3291a308a24c91a3491a4691a348da4691a2802a2891a3491a468d2469224691a469224a91a4891a1083a44832448324482a448224480a008029d8981289a2689a42042268f22603a3c89a3c032268c22689a2e8a22802a3c89a268b22e8a2288f22e89a3c89a3c902268c23c89a288a228902288da3c8f23c8fa3c8ca1083a3a8323a82a0881a3a80a3a8023a0229d8a8068aa308aa2a8aa2a8e0048aa268a802898008aa2a8c22a8d2288da288d2268ca2a8c22a8aa288a2268aa268b22e8a22889a2c8aa268aa268aa288a22689a1083a24802248322482a0881a2480a2480289 = true := by decide +kernel
-theorem g1_4 : chunk book at1 at2 0 4 3 0x91a308c24691a468c24691a4698a2691a3091a4691a4691a46898128aa468c2468c2468da468d2468ca4698a30992260322a8b24691a468c2469224691a4692246922468fa0e8fa0c8fa0c8fa0a822068fa0280200a9e308c2308c2328c264932308c2308da4e8ca30040048da369ba3287a30902368ca3099a409b23e8ca149aa0c8321482a6881a1480a00801b798a6298a649981698a5e992629526298a6298a6297a6498a5498a6298a5e8d80e00a5e97a6097a6097a5a80a5a9720c8325a82a5881a56959c1 = true := by decide +kernel
-theorem safe1 : SafeN at1 0 7 := (appendSafe (chunkSafe sound2 g1_0) (chunkSafe sound2 g1_4))
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+def at2 (_ : Nat) : Option State := none
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem sound2 : ∀ j t, at2 j = some t → ¬Possible full target t := by intro j t h; contradiction
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem g1_0 : chunk book at1 at2 0 0 1 0x20481a00812048103b = true := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem safe1 : SafeN at1 0 1 := (chunkSafe sound2 g1_0)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
 theorem sound1 : ∀ j t, at1 j = some t → ¬Possible full target t := by
   intro j t get
-  by_cases h : j < 7
+  by_cases h : j < 1
   · exact safe1 j (Nat.zero_le _) h t get
   · have hn : ¬ j < arr1.size := h
     simp [at1,hn] at get
-theorem g0_0 : chunk book at0 at1 0 0 1 0x321e86a1e8880a87a128780801a1e882208580484a1e0080085a1684a1c86a1885a1286a1885a1484a1083a0c8320482a0881a0480a00801bb = true := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
+theorem g0_0 : chunk book at0 at1 0 0 1 0x80204812028020080200802000020080081 = true := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
 theorem safe0 : SafeN at0 0 1 := (chunkSafe sound1 g0_0)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 4000000 in
 theorem sound0 : ∀ j t, at0 j = some t → ¬Possible full target t := by
   intro j t get
   by_cases h : j < 1
   · exact safe0 j (Nat.zero_le _) h t get
   · have hn : ¬ j < arr0.size := h
     simp [at0,hn] at get
-end FrontierProof
+end BudgetB6U1
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 12 ≤ s := by
+theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 8 ≤ s := by
   obtain ⟨C,fan,size,eval⟩ := ok
   have sampleTarget : ∀ r : Fin 64, target.testBit (tableIndex (fun i : Fin 6 => r.val.testBit i.val)) = target.testBit r.val := by decide
   have rep (i : Fin 64) : C.eval (sample i) = target.testBit i.val := (eval _).trans (sampleTarget i)
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
-  have binary : 9 ≤ b := by
+  have binary : 6 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 8 u).words [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] (rootState 8 u).bin = true := by
-      change Matrix.binateClique roots [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] 8 = true
+    have chk : Matrix.binateClique (rootState 5 u).words [18446462603027742720] (rootState 5 u).bin = true := by
+      change Matrix.binateClique roots [18446462603027742720] 5 = true
       decide +kernel
-    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 8; omega,by rfl,run⟩
-  have drop := checked_chain_bound (r := 0) (xs := [32,48,49,57,61,63]) run (by decide)
-  have many : 2 ≤ successiveDrops target 0 [32,48,49,57,61,63] := by decide
-  have inv : 2 ≤ u := by
+    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 5; omega,by rfl,run⟩
+  have drop := checked_chain_bound (r := 0) (xs := [32,48,56,60,62,63]) run (by decide)
+  have many : 1 ≤ successiveDrops target 0 [32,48,56,60,62,63] := by decide
+  have inv : 1 ≤ u := by
     by_contra! small
-    have choices : u = 0 ∨ u = 1 := by omega
-    rcases choices with h|h <;> subst u <;> norm_num at drop <;> omega
+    have h : u = 0 := by omega
+    subst u
+    norm_num at drop
+    omega
   by_contra! low
-  have bad := FrontierProof.sound0 0 (rootState 9 2) (by decide +kernel)
-  apply bad
-  exact ⟨b,u,by change b ≤ 9; omega,by change u ≤ 2; omega,run⟩
-def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [2, 5]⟩, ⟨.not, [6]⟩, ⟨.and, [0, 4]⟩, ⟨.not, [8]⟩, ⟨.or, [1, 5]⟩, ⟨.and, [7, 10]⟩, ⟨.and, [3, 11]⟩, ⟨.or, [2, 4]⟩, ⟨.and, [5, 13]⟩, ⟨.or, [0, 14]⟩, ⟨.and, [9, 15]⟩, ⟨.or, [12, 16]⟩], 17⟩
-end PEqualNP.Outside.V_meta_129416__k12
+  apply BudgetB6U1.sound0 0 (rootState 6 1) (by decide +kernel)
+  exact ⟨b,u,by change b ≤ 6; omega,by change u ≤ 1; omega,run⟩
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [1, 2]⟩, ⟨.or, [5, 6]⟩, ⟨.and, [3, 4]⟩, ⟨.and, [7, 8]⟩, ⟨.not, [9]⟩, ⟨.and, [4, 5]⟩, ⟨.or, [0, 11]⟩, ⟨.and, [10, 12]⟩], 13⟩
+end PEqualNP.Outside.V_meta_125510__k8
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem PEqualNP.Outside.V_meta_129416__k12 :
-  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 12 ∧
-  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 12 ≤ t := by
+theorem PEqualNP.Outside.V_meta_125510__k8 :
+  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (71963766898207402 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 8 ∧
+  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (71963766898207402 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 8 ≤ t := by
   constructor
-  · exact ⟨PEqualNP.Outside.V_meta_129416__k12.witness, by simp [PEqualNP.Outside.V_meta_129416__k12.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
-  · exact PEqualNP.Outside.V_meta_129416__k12.checkedFloor
+  · exact ⟨PEqualNP.Outside.V_meta_125510__k8.witness, by simp [PEqualNP.Outside.V_meta_125510__k8.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
+  · exact PEqualNP.Outside.V_meta_125510__k8.checkedFloor

@@ -1,5 +1,0 @@
-∀ {d out b u : Nat} {S : Finset Nat},
-  PEqualNP.Outside.Co_saturated_palette_trace.SixInputPrefix.TwoRun d out b u S →
-  ∃ k colors, PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.MarkedProof.PaletteRun d out b u S k colors ∧
-    PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.MarkedProof.ColorOK (PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.Clash d out S) (PEqualNP.Outside.Co_saturated_palette_trace.Petersen1887.LiveSensitivity.Binate d out S) S k colors ∧
-    k + S.card = b + 2
