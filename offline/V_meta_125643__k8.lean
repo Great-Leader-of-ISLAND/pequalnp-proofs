@@ -1,6 +1,6 @@
 import PEqualNP.Defs
 /- Structural framework from L3G5, merged upstream PR 142882. -/
-namespace PEqualNP.Outside.Co_grid_base_129416
+namespace PEqualNP.Outside.V_meta_125643__k8
 
 namespace CircuitNormalization
 
@@ -866,7 +866,7 @@ theorem root_live {d out s : Nat} {raw : List Nat} {S : Finset Nat}
   obtain ⟨i,j,dom,diff,other⟩ := essential x xraw
   exact diff (r.agree i j dom (fun w hw => other w (sub w hw) (fun eq => missing (eq ▸ hw))))
 def full : Nat := 18446744073709551615
-def target : Nat := 6869678259253079722
+def target : Nat := 18230475633225337055
 def roots : List Nat := [12297829382473034410,14757395258967641292,17361641481138401520,
   18374966859414961920,18446462603027742720,18446744069414584320]
 def sample (r : Fin 64) : List Bool := List.ofFn (fun i : Fin 6 => r.val.testBit i.val)
@@ -2201,18 +2201,18 @@ theorem pageAfter {dict total n width pages} (safe : SafeN (pageBank dict total 
   · exact safe i (by omega) (by omega) _ get
   · simp [pageBank,h] at get
 end SixInputCompact
-namespace BudgetB9U2
+namespace BudgetB6U1
 open SixInputPrefix SixInputCompact MorningSuffix
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 def wideEdges (book : Codebook) (next : Nat → Option State) (width : Nat) : List State → Nat → Bool
   | [], _ => true
   | t :: ts, s =>
-    let code := s % 128
-    let tail := s >>> 7
-    if code < 12 then
+    let code := s % 8
+    let tail := s >>> 3
+    if code < 1 then
       decide (next code = some t) && wideEdges book next width ts tail
-    else packedHint t (book.symbols[code-12]?.getD 0) && wideEdges book next width ts tail
+    else packedHint t (book.symbols[code-1]?.getD 0) && wideEdges book next width ts tail
 theorem wideEdges_sound {book next width ts s} (later : ∀ i t, next i = some t → ¬Possible full target t)
     (ok : wideEdges book next width ts s = true) : ∀ t ∈ ts, ¬Possible full target t := by
   induction ts generalizing s with
@@ -2265,99 +2265,48 @@ theorem wideChunkSafe {book bank next width len start code}
        · exact ih tail _ (by omega) (by omega) _ get
 def wideExtras (dictionary : Array Nat) : Nat → Nat → List Nat
   | 0, _ => []
-  | k+1, v => if v == 0 then [] else dictionary[v % 16-1]?.getD 0 :: wideExtras dictionary k (v/16)
+  | k+1, v => if v == 0 then [] else dictionary[v % 2-1]?.getD 0 :: wideExtras dictionary k (v/2)
 def wideDecodeState (dict : Array Nat) (total code : Nat) : State :=
   let u := code % 4
-  let xs := wordsFor roots ((code/4) % 64) ++ wideExtras dict 2 (code/256)
+  let xs := wordsFor roots ((code/4) % 64) ++ wideExtras dict 1 (code/256)
   ⟨xs.foldr insertWord [],total-u,u⟩
 def widePageBank (dict : Array Nat) (total n width : Nat) (pages : Array Nat) (i : Nat) : Option State :=
   if i < n then some (wideDecodeState dict total (fieldsAt pages width i)) else none
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def book : Codebook := ⟨[],#[0x3de5104,0x1924828,0x1ab,0x3186090,0x3f7d514,0x130c228,0x3de71c0,0x1514490,0x3de7184,0xa7,0xab,0x187,0x18b,0x97,0xd7,0x57,0x117,0x1c5,0x223,0x23,0x203,0x13,0x113,0x123,0x17,0x27,0x107,0x87,0x241,0x243,0x43,0x2b,0x8b,0x281,0x20b,0x7,0xb,0x10b,0xa3,0x125,0x143,0x103,0x53,0x3d6d104,0x3d7d514,0x5b,0x171c690,0x47,0x4b,0xf,0x2f,0x4f,0x1c9,0x19248a0,0x1c1,0xe5,0x1824828,0x120c228,0x31c1004,0x1414490,0x121,0x83,0x141,0x93,0x1104028,0x1b]⟩
+def book : Codebook := ⟨[],#[0x7,0x13,0xb,0x43]⟩
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def dict : Array Nat := #[0x5555ffff5555ffff,0x5555ffffffffffff,0xaaaa000000000000,0xaaaa0000aaaa0000,0xaaaaaaaa00000000,0xf0f0f0f000000000,0xff00ff00cc00cc00,0xffff000000000000,0xffffaaaa00000000,0xffffaaaaffffaaaa,0xfffff0f000000000,0xfffff0f0fffff0f0,0xffffffffcccccccc]
+def dict : Array Nat := #[0xffffaaaaffffaaaa]
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at0 := widePageBank dict 11 1 8 #[0xfe]
+def at0 := widePageBank dict 7 1 8 #[0xfd]
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at1 := widePageBank dict 10 7 12 #[0x8fe6eedf65fecfe4feafe]
+def at1 := widePageBank dict 6 1 9 #[0x1b9]
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at2 := widePageBank dict 9 12 16 #[0x7d60bfe84be64eed4f603fec4be01fd09fea6eedaf6a5fa]
+def at2 (_ : Nat) : Option State := none
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at3 := widePageBank dict 8 8 16 #[0x74d602fdb4be81bd61edd1f5c1bda7d6]
+theorem sound2 : ∀ i t, at2 i = some t → ¬Possible full target t := noNext
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at4 := widePageBank dict 7 2 16 #[0x71d5b1bd]
+theorem g1_0 : wideChunk book at1 at2 0 0 1 0xe36d811 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-def at5 (_ : Nat) : Option State := none
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem sound5 : ∀ i t, at5 i = some t → ¬Possible full target t := noNext
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem g4_0 : wideChunk book at4 at5 0 0 2 0x10a142bd0c9608509f60c17b05e850876aa480d = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem safe4 : SafeN at4 0 2 := (wideChunkSafe sound5 g4_0)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem sound4 : ∀ j t, at4 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases hj : j < 2
-  · exact safe4 j (Nat.zero_le _) hj t get
-  · simp [at4,widePageBank,hj] at get
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem g3_0 : wideChunk book at3 at4 0 0 8 0x850a15e864b042c182f60bcf933e48fcc6a3cfb73e04577d0af3ec109f5e7d82f60bd81f9abcf9f10754982488901a30003efa13ea979f6a8509f96a979f3e7c377d09f5e7e5213e7d54a3ec17a194c17b05e7cfad13f0a142050a15e850a15e864b04284fb05ec17a1422825496ad5ab56ad5ab06ad5a85bbd7b060bd82f5ec10a12685ba124866351e85b899 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem safe3 : SafeN at3 0 8 := (wideChunkSafe sound4 g3_0)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem sound3 : ∀ j t, at3 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases hj : j < 8
-  · exact safe3 j (Nat.zero_le _) hj t get
-  · simp [at3,widePageBank,hj] at get
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem g2_0 : wideChunk book at2 at3 0 0 8 0x428508742857a142857a192c10b05ec179f1a7dd1f247c8b51e7db9f0439be857a13ec17b05ec179f48a89aa24a88b51ea86aa18a830bbb2a4b56ad5ab560d4a134049011404100d4031001149f087cf9f5a0cfaa3e0951f548cfa43e7d1a0400551f547d123548da2040a919f547d52c3e9151f408102c409d52a54ad525548d19a2bd7af5ebd7af5ebd7af5ebde9f427d7b026c0a3024c08b01ec069f1837ef5ec10af5ebe42f5e84fc842c0fc13e30f923e4540f3e34f8c1957af60c003060bd7b060bd7af5ec10a11a85d216e8492122d47a16e362f42c10a1427e39f8c7c91f8aa079f887ca08b = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem g2_8 : wideChunk book at2 at3 0 8 4 0x1ebd7af5dbe7ad9ebd7aed38700eddbc78f1db9264893998e07b76e362f5ebd7af5eed7af5ebd7af5e917af5ebde9f6abc2af5ec184160498126045810603460c23df427d79f3ed50a13f2d79f487d51354495115a3d50d5431504193f427d79f9484fca3ec17a194c17b05eaa0aa24a88ad1ea86aa18a818de = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem safe2 : SafeN at2 0 12 := (appendSafe (wideChunkSafe sound3 g2_0) (wideChunkSafe sound3 g2_8))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem sound2 : ∀ j t, at2 j = some t → ¬Possible full target t := by
-  intro j t get
-  by_cases hj : j < 12
-  · exact safe2 j (Nat.zero_le _) hj t get
-  · simp [at2,widePageBank,hj] at get
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem g1_0 : wideChunk book at1 at2 0 0 7 0x17a448bd7af48bd7af7a7d7a45ebd7af5ebcf8942bd22f48bd3af4cbd2af7a91f1f0c8512f5ebd22f60bd7af60bd82f564d5925649591203d58d1830edc8912244a91f3248912276695208049d3c34a6d22c4e9523f59095a52d049122c4600f2c3460c267ebd7af9f8b7aedf3d6cf5ebd7af5dbe7ad9ebd7aed38702eddbc76f1db91ae5d1224e48b81eddb93af9f3e7dab23ea8fb63e9129f3ed542a3ea8f805418fa66ad55323ea8faa587d3aa3ed5ab558d53aa54a95aa4ac8db4264893422407b41ad06342874ef14bd22f5ebd7af66bd7af4ea17af48bd32f4abd22064bd32f5ebd3275ebd00540bd32f5e997b05ebd7b062bd82f284d7125c497115c4170d1830ea7c49f3e7d6883ea8f87547d5063e90f9f4681005547cfa2468102a467d51f54b0fa4547d02040b102754a952b5494a135249491203d48d52314843a708342910a14285402427d0813e010a148853204e8131f4a85221428101f427d1234080fa2427d09f428101f3e5099e187891e224079e1a7861c6 = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
-theorem safe1 : SafeN at1 0 7 := (wideChunkSafe sound2 g1_0)
+theorem safe1 : SafeN at1 0 1 := (wideChunkSafe sound2 g1_0)
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem sound1 : ∀ j t, at1 j = some t → ¬Possible full target t := by
   intro j t get
-  by_cases hj : j < 7
+  by_cases hj : j < 1
   · exact safe1 j (Nat.zero_le _) hj t get
   · simp [at1,widePageBank,hj] at get
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem g0_0 : wideChunk book at0 at1 0 0 1 0x31b326ce853654d84066ce1c2e08a9b0200b972a68c982e54c982e58a94264890e224078e1a306137 = true := by decide +kernel
+theorem g0_0 : wideChunk book at0 at1 0 0 1 0x4b40810 = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem safe0 : SafeN at0 0 1 := (wideChunkSafe sound1 g0_0)
@@ -2368,37 +2317,39 @@ theorem sound0 : ∀ j t, at0 j = some t → ¬Possible full target t := by
   by_cases hj : j < 1
   · exact safe0 j (Nat.zero_le _) hj t get
   · simp [at0,widePageBank,hj] at get
-end BudgetB9U2
+end BudgetB6U1
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 12 ≤ s := by
+theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 8 ≤ s := by
   obtain ⟨C,fan,size,eval⟩ := ok
   have sampleTarget : ∀ r : Fin 64, target.testBit (tableIndex (fun i : Fin 6 => r.val.testBit i.val)) = target.testBit r.val := by decide
   have rep (i : Fin 64) : C.eval (sample i) = target.testBit i.val := (eval _).trans (sampleTarget i)
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
-  have binary : 9 ≤ b := by
+  have binary : 6 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 8 u).words [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] (rootState 8 u).bin = true := by
-      change Matrix.binateClique roots [12297829382473034410,17361641481138401520,18446462603027742720,18446744069414584320] 8 = true
+    have chk : Matrix.binateClique (rootState 5 u).words [12297829382473034410] (rootState 5 u).bin = true := by
+      change Matrix.binateClique roots [12297829382473034410] 5 = true
       decide +kernel
-    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 8; omega,by rfl,run⟩
-  have drop := checked_chain_bound (r := 0) (xs := [32,48,49,57,61,63]) run (by decide)
-  have many : 2 ≤ successiveDrops target 0 [32,48,49,57,61,63] := by decide
-  have inv : 2 ≤ u := by
+    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 5; omega,by rfl,run⟩
+  have drop := checked_chain_bound (r := 0) (xs := [32,48,56,60,62,63]) run (by decide)
+  have many : 1 ≤ successiveDrops target 0 [32,48,56,60,62,63] := by decide
+  have inv : 1 ≤ u := by
     by_contra! small
-    have choices : u = 0 ∨ u = 1 := by omega
-    rcases choices with h|h <;> subst u <;> norm_num at drop <;> omega
+    have h : u = 0 := by omega
+    subst u
+    norm_num at drop
+    omega
   by_contra! low
-  apply BudgetB9U2.sound0 0 (rootState 9 2) (by decide +kernel)
-  exact ⟨b,u,by change b ≤ 9; omega,by change u ≤ 2; omega,run⟩
-def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [2, 5]⟩, ⟨.not, [6]⟩, ⟨.and, [0, 4]⟩, ⟨.not, [8]⟩, ⟨.or, [1, 5]⟩, ⟨.and, [7, 10]⟩, ⟨.and, [3, 11]⟩, ⟨.or, [2, 4]⟩, ⟨.and, [5, 13]⟩, ⟨.or, [0, 14]⟩, ⟨.and, [9, 15]⟩, ⟨.or, [12, 16]⟩], 17⟩
-end PEqualNP.Outside.Co_grid_base_129416
+  apply BudgetB6U1.sound0 0 (rootState 6 1) (by decide +kernel)
+  exact ⟨b,u,by change b ≤ 6; omega,by change u ≤ 1; omega,run⟩
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 4]⟩, ⟨.and, [2, 6]⟩, ⟨.or, [3, 7]⟩, ⟨.not, [8]⟩, ⟨.and, [2, 5]⟩, ⟨.or, [1, 10]⟩, ⟨.and, [6, 11]⟩, ⟨.or, [9, 12]⟩], 13⟩
+end PEqualNP.Outside.V_meta_125643__k8
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem PEqualNP.Outside.Co_grid_base_129416 :
-  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 12 ∧
-  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 12 ≤ t := by
+theorem PEqualNP.Outside.V_meta_125643__k8 :
+  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (18230475633225337055 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 8 ∧
+  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (18230475633225337055 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 8 ≤ t := by
   constructor
-  · exact ⟨PEqualNP.Outside.Co_grid_base_129416.witness, by simp [PEqualNP.Outside.Co_grid_base_129416.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
-  · exact PEqualNP.Outside.Co_grid_base_129416.checkedFloor
+  · exact ⟨PEqualNP.Outside.V_meta_125643__k8.witness, by simp [PEqualNP.Outside.V_meta_125643__k8.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
+  · exact PEqualNP.Outside.V_meta_125643__k8.checkedFloor

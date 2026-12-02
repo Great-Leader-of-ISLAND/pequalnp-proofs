@@ -1,6 +1,6 @@
 import PEqualNP.Defs
 /- Structural framework from L3G5, merged upstream PR 142882. -/
-namespace PEqualNP.Outside.V_meta_125512__k7
+namespace PEqualNP.Outside.V_meta_126037__k8
 
 namespace CircuitNormalization
 
@@ -866,7 +866,7 @@ theorem root_live {d out s : Nat} {raw : List Nat} {S : Finset Nat}
   obtain ⟨i,j,dom,diff,other⟩ := essential x xraw
   exact diff (r.agree i j dom (fun w hw => other w (sub w hw) (fun eq => missing (eq ▸ hw))))
 def full : Nat := 18446744073709551615
-def target : Nat := 432069582514028286
+def target : Nat := 18415218324557791232
 def roots : List Nat := [12297829382473034410,14757395258967641292,17361641481138401520,
   18374966859414961920,18446462603027742720,18446744069414584320]
 def sample (r : Fin 64) : List Bool := List.ofFn (fun i : Fin 6 => r.val.testBit i.val)
@@ -1884,19 +1884,19 @@ end MorningSuffix.Matrix
 open SixInputPrefix MorningSuffix PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 7 ≤ s := by
+theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool => target.testBit (tableIndex x)) s) : 8 ≤ s := by
   obtain ⟨C,fan,size,eval⟩ := ok
   have sampleTarget : ∀ r : Fin 64, target.testBit (tableIndex (fun i : Fin 6 => r.val.testBit i.val)) = target.testBit r.val := by decide
   have rep (i : Fin 64) : C.eval (sample i) = target.testBit i.val := (eval _).trans (sampleTarget i)
   obtain ⟨b,u,hbu,run⟩ := initial fan rep
-  have binary : 6 ≤ b := by
+  have binary : 7 ≤ b := by
     by_contra! small
-    have chk : Matrix.binateClique (rootState 5 u).words [12297829382473034410] (rootState 5 u).bin = true := by
-      change Matrix.binateClique roots [12297829382473034410] 5 = true
+    have chk : Matrix.binateClique (rootState 6 u).words [12297829382473034410,18446462603027742720] (rootState 6 u).bin = true := by
+      change Matrix.binateClique roots [12297829382473034410,18446462603027742720] 6 = true
       decide +kernel
-    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 5; omega,by rfl,run⟩
-  have drop := checked_chain_bound (r := 0) (xs := [32,48,56,60,62,63]) run (by decide)
-  have many : 1 ≤ successiveDrops target 0 [32,48,56,60,62,63] := by decide
+    exact Matrix.binateClique_sound chk ⟨b,u,by change b ≤ 6; omega,by rfl,run⟩
+  have drop := checked_chain_bound (r := 0) (xs := [32,48,52,60,62,63]) run (by decide)
+  have many : 1 ≤ successiveDrops target 0 [32,48,52,60,62,63] := by decide
   have inv : 1 ≤ u := by
     by_contra! small
     have h : u = 0 := by omega
@@ -1904,13 +1904,13 @@ theorem checkedFloor (s : Nat) (ok : HasCircuitSize 6 (fun x : Fin 6 → Bool =>
     norm_num at drop
     omega
   omega
-def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.or, [0, 2]⟩, ⟨.and, [3, 6]⟩, ⟨.and, [5, 7]⟩, ⟨.not, [8]⟩, ⟨.or, [1, 6]⟩, ⟨.or, [4, 10]⟩, ⟨.and, [9, 11]⟩], 12⟩
-end PEqualNP.Outside.V_meta_125512__k7
+def witness : PEqualNP.CircuitLowerBounds.Circuit := ⟨[⟨.and, [0, 1]⟩, ⟨.or, [4, 6]⟩, ⟨.and, [2, 7]⟩, ⟨.not, [8]⟩, ⟨.and, [4, 6]⟩, ⟨.or, [3, 9]⟩, ⟨.and, [5, 11]⟩, ⟨.or, [10, 12]⟩], 13⟩
+end PEqualNP.Outside.V_meta_126037__k8
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
-theorem PEqualNP.Outside.V_meta_125512__k7 :
-  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (432069582514028286 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 7 ∧
-  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (432069582514028286 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 7 ≤ t := by
+theorem PEqualNP.Outside.V_meta_126037__k8 :
+  PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (18415218324557791232 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) 8 ∧
+  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (18415218324557791232 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → 8 ≤ t := by
   constructor
-  · exact ⟨PEqualNP.Outside.V_meta_125512__k7.witness, by simp [PEqualNP.Outside.V_meta_125512__k7.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
-  · exact PEqualNP.Outside.V_meta_125512__k7.checkedFloor
+  · exact ⟨PEqualNP.Outside.V_meta_126037__k8.witness, by simp [PEqualNP.Outside.V_meta_126037__k8.witness, PEqualNP.MetaComplexity.FanInTwo], by decide, by decide +kernel⟩
+  · exact PEqualNP.Outside.V_meta_126037__k8.checkedFloor
