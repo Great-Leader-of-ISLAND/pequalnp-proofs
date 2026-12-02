@@ -1,0 +1,1 @@
+∀ s : Nat, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (1233910565584024124 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) s → 12 ≤ s
