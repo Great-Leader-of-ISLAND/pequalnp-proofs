@@ -1,0 +1,34 @@
+{
+ "updated_at": "2026-12-02T16:56:28.616Z",
+ "gaps": [
+  {
+   "id": "L-meta-129416",
+   "kind": "value",
+   "title": "The six-input function with table 6869678259253079722 has an AND/OR/NOT circuit of fan-in two with at most VALUE gates, and none smaller",
+   "template": "PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) @@VALUE@@ ∧\n  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 6 (fun x : Fin 6 → Bool => (6869678259253079722 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → @@VALUE@@ ≤ t",
+   "value_holes": 2,
+   "value_max": 12,
+   "value_max_why": "a 12-gate circuit, replayed on all 64 inputs by the hub (bound from a circuit replayed by the hub, not a checked row)",
+   "value_max_basis": "replay",
+   "size_in_words": "AND, OR and NOT gates, each reading at most two wires, every gate counted including NOT gates",
+   "file_form": "lean/PEqualNP/Outside/V_meta_129416__k<k>.lean",
+   "imports": [
+    "PEqualNP.Defs",
+    "PEqualNP.Library.LRAT.LinkN2"
+   ],
+   "unlocks": "Explore ordinary-difficulty six-input non-unate Boolean functions under unrestricted fan-in-two AND/OR/NOT circuits (intended level: solid, 11..13 gate replay upper-bound witnesses).",
+   "sketch": "A 12-gate fan-in-two AND/OR/NOT circuit (using 2 NOT gates in the supplied witness (Markov chain-decrease counts d(f)=2, d(!f)=2)) for f is supplied and replayed by the hub on all 64 inputs, giving an upper bound of 12 gates only (the least size may be smaller; no lower-size search was run). All 6 inputs are essential (at least 5 gates are needed) and 4 variables are non-unate. Give an explicit circuit for the upper half and an LRAT refutation one gate below through PEqualNP.Library.LRAT.LinkN2.",
+   "weight": 60,
+   "parallel": 1,
+   "lane": "explore",
+   "depth": 0,
+   "pr_open": 1,
+   "pr_numbers": [
+    144521
+   ],
+   "posted_at": "2026-12-02T16:08:01.780Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
