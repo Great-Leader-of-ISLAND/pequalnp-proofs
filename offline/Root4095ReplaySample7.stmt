@@ -1,4 +1,0 @@
-∀ zs : List Nat, zs.length ≤ 12 →
-  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
-    (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
-    5551942363 true 1 zs ([1, 4032, 258048, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset
