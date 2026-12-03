@@ -7,6 +7,10 @@ tmpdata="$(mktemp -d)"
 guard="$project/.github/scripts/outside-guard.mjs"
 printf '%s  %s\n' f17e30df06d1fd650c8807a98b5509d922d8a4dff58d998b8fd9657cad3a5ed3 "$guard" | sha256sum -c -
 (cd "$assets" && sha256sum -c manifest.sha256)
+git -C "$project" remote remove origin
+git -C "$project" config --unset extensions.partialclone || true
+test -z "$(git -C "$project" remote)"
+test -z "$(git -C "$project" config --get extensions.partialclone || true)"
 mkdir -p "$project/lean/PEqualNP/Outside"
 failed=0
 
