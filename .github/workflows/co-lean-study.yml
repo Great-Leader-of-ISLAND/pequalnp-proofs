@@ -1,0 +1,45 @@
+name: Measure the four-point proof on one runner
+on:
+  push:
+    branches: [co-research-direct-four-20261203-r1]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch candidate and pinned upstream
+        run: |
+          set -euo pipefail
+          perl -MTime::HiRes=clock_gettime,CLOCK_MONOTONIC -e 'printf "%d\n", 1000 * clock_gettime(CLOCK_MONOTONIC)' > "$RUNNER_TEMP/rank-start-ms"
+          printf 'RUNNER_SETUP_START utc=%s\n' "$(date -u +%FT%T.%3NZ)"
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          base=$(jq -er '.base | select(test("^[0-9a-f]{40}$"))' source/research/verification.json)
+          test "$base" = 7e49158f75430c02205d2c404b18227560ebc4fb
+          git init -q project
+          # Keep the full commit tree. The original materialise guard fetches listed Outside dependencies.
+          git -C project remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git -C project sparse-checkout set --no-cone '/*' '!/lean/PEqualNP/Outside/'
+          GIT_TERMINAL_PROMPT=0 git -C project fetch -q --depth=1 --no-tags --filter=blob:none origin "$base"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$base"
+          test ! -e project/lean/PEqualNP/Outside
+      - name: Install pinned Lean
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore pinned Mathlib
+        working-directory: project/lean
+        timeout-minutes: 7
+        run: lake exe cache get
+      - name: Check the direct four-point proof, then the paired reference
+        run: bash source/research/measure.sh
