@@ -1,0 +1,195 @@
+name: Research lab - remote exact-proof latency
+on:
+  push:
+    branches: ['co-lab-remote-verify-20261203']
+permissions: {}
+env:
+  W: ${{ github.workspace }}
+  ELAN_HOME: ${{ github.workspace }}/.lab-elan
+  ELAN_VERSION: v4.4.0
+  ELAN_SHA256: 0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Fetch candidate and pinned upstream
+        id: intake
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          plan=source/research/lab-plan.json
+          test "$(jq -er '.schema | select(. == 1)' "$plan")" = 1
+          mode=$(jq -er '.mode | select(. == "cold" or . == "seed" or . == "cache")' "$plan")
+          base=$(jq -er '.base | select(test("^[a-f0-9]{40}$"))' "$plan")
+          if [[ "$mode" == seed ]]; then
+            test ! -e source/research/verification.json
+            test -z "$(find source/research -type f -name '*.lean' -print -quit)"
+          else
+            test "$(jq -er .base source/research/verification.json)" = "$base"
+          fi
+          if [[ "$mode" == cache ]]; then
+            jq -e '.cache_manifest_sha256 | select(test("^[a-f0-9]{64}$"))' "$plan" >/dev/null
+            jq -e '.seed_run_id | select(test("^[1-9][0-9]*$"))' "$plan" >/dev/null
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "LAB_MODE $mode base=$base"
+          git init -q project
+          # Keep the full commit tree. The original materialise guard fetches listed Outside dependencies.
+          git -C project remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git -C project sparse-checkout set --no-cone '/*' '!/lean/PEqualNP/Outside/'
+          GIT_TERMINAL_PROMPT=0 git -C project fetch -q --depth=1 --no-tags --filter=blob:none origin "$base"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$base"
+          test ! -e project/lean/PEqualNP/Outside
+      - name: Run original source format guards
+        if: steps.intake.outputs.mode != 'seed'
+        run: |
+          set -euo pipefail
+          mkdir control
+          meta=source/research/verification.json
+          unit=$(jq -er '.gap | select(test("^L-[a-z0-9]+(-[a-z0-9]+)*$"))' "$meta")
+          kind=$(jq -er '.kind | select(. == "check" or . == "refute")' "$meta")
+          file=$(jq -er '.file | select(test("^lean/PEqualNP/Outside/[LV]_[A-Za-z0-9_]+\\.lean$"))' "$meta")
+          candidate="source/research/$(basename "$file")"
+          script=project/.github/scripts/outside-guard.mjs
+          base_verify=project/.github/scripts/base-verify.mjs
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
+          test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
+          curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
+            "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json
+          guard() {
+            local out
+            out=$(node "$script" "$@") || { printf '%s\n' "$out"; return 1; }
+            printf '%s\n' "$out"
+            test "$(printf '%s\n' "$out" | tail -n 1)" = "GUARD OK: $1"
+          }
+          guard gap control/gap.json "$unit" "$file" control "$kind"
+          test "$(cat control/gap.kind)" = "$kind"
+          test "$(cat control/checker.kind)" = "$kind"
+          test "$(node "$base_verify" on-tree project "$file")" = absent
+          guard imports "$candidate" control/imports.json "$file" "$kind"
+          node "$base_verify" materialise project listed control/imports.json
+          guard closure project control/imports.json "$file" control "$kind"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          test ! -e "project/$file"
+          mkdir -p "$(dirname "project/$file")"
+          cp "$candidate" "project/$file"
+          # Like upstream, close the partial clone's fetch path before any supplied Lean code runs.
+          git -C project remote remove origin
+          git -C project config --unset extensions.partialclone || true
+          test -z "$(git -C project remote)"
+          test -z "$(git -C project config --get extensions.partialclone || true)"
+      - name: Prepare exact seed cache key
+        id: seed_key
+        if: steps.intake.outputs.mode != 'cold'
+        run: |
+          bash source/research/lab-cache.sh key
+      - name: Restore independently approved seed (exact key only)
+        id: seed_restore
+        if: steps.intake.outputs.mode == 'cache'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: ${{ steps.seed_key.outputs.cache_key }}
+          path: |
+            .lab-elan
+            project/lean/.lake
+            .lab-base.manifest
+      - name: Verify seed contents and pinned build readiness
+        id: cache_probe
+        if: steps.intake.outputs.mode == 'cache'
+        env:
+          LAB_CACHE_HIT: ${{ steps.seed_restore.outputs.cache-hit }}
+        run: |
+          /opt/pnp-fast-lab-ref/bash /opt/pnp-fast-lab-ref/lab-cache.sh reuse
+      - name: Install pinned Lean
+        if: steps.cache_probe.outputs.ready != 'true'
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+          "$ELAN_HOME/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore pinned Mathlib
+        if: steps.cache_probe.outputs.ready != 'true'
+        working-directory: project/lean
+        timeout-minutes: 15
+        run: lake exe cache get
+      - name: Build and seal trusted base without a candidate
+        if: steps.intake.outputs.mode == 'seed'
+        env:
+          LAB_BASE_KEY: ${{ steps.seed_key.outputs.base_key }}
+        run: |
+          bash source/research/lab-cache.sh seal-seed "$LAB_BASE_KEY"
+          # Leave headroom below the repository's included 10 GB cache storage.
+          total=$(du --apparent-size --block-size=1 -sc .lab-elan project/lean/.lake .lab-base.manifest | awk 'END {print $1}')
+          count=$(find .lab-elan project/lean/.lake -printf '.' | wc -c)
+          test "$total" -le 8000000000 && test "$count" -le 100000
+          printf 'LAB_STORAGE raw_bytes=%s entries=%s\n' "$total" "$count"
+      - name: Save trusted seed in this research branch
+        if: steps.intake.outputs.mode == 'seed'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: ${{ steps.seed_key.outputs.cache_key }}
+          path: |
+            .lab-elan
+            project/lean/.lake
+            .lab-base.manifest
+      - name: Record ready environment and actual route
+        if: steps.intake.outputs.mode != 'seed'
+        env:
+          REQUESTED: ${{ steps.intake.outputs.mode }}
+          READY: ${{ steps.cache_probe.outputs.ready }}
+        run: |
+          set -eu
+          # The original checker enters systemd through sudo. Pin the real binaries so it need not
+          # propagate ELAN_HOME to make an elan shim work in that child.
+          tc=$(bash source/research/lab-cache.sh toolchain-bin)
+          printf '%s\n' "$tc" >> "$GITHUB_PATH"
+          if [[ "$READY" == true ]]; then
+            actual=cache
+          elif [[ "$REQUESTED" == cache ]]; then
+            actual=cache-fallback
+          else
+            actual=cold
+          fi
+          printf 'LAB_ENV ready_at=%s actual=%s requested=%s\n' "$(date -u +%FT%T.%3NZ)" "$actual" "$REQUESTED"
+      - name: Run original exact-statement checker
+        if: steps.intake.outputs.mode != 'seed'
+        working-directory: project
+        run: |
+          set -euo pipefail
+          meta=../source/research/verification.json
+          file=$(jq -er .file "$meta")
+          kind=$(cat ../control/checker.kind)
+          outside=$(wc -l < ../control/outside-imports.txt)
+          minutes=$((20 + 4 * outside))
+          if (( minutes > 45 )); then minutes=45; fi
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+            env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 \
+            timeout -k 30 "$((60 * minutes + 60))" node tools/check-lean.mjs "$file" ../control/statement.txt "$kind" \
+            | tee ../control/checker.out
+      - name: Publish preflight receipt
+        if: steps.intake.outputs.mode != 'seed'
+        run: |
+          set -euo pipefail
+          meta=source/research/verification.json
+          file=$(jq -er .file "$meta")
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          cmp "source/research/$(basename "$file")" "project/$file"
+          test "$(digest "project/$file")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          git -C project diff --exit-code HEAD --
+          python3 -I source/research/outside-proof.py publish-result "$meta" control/checker.out control/outside-imports.txt
