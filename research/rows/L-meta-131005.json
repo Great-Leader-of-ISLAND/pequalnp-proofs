@@ -1,0 +1,37 @@
+{
+ "updated_at": "2026-12-02T23:28:08.682Z",
+ "gaps": [
+  {
+   "id": "L-meta-131005",
+   "title": "Six-input table 18374966922701845311 requires at least two NOT gates",
+   "statement": "∀ C : PEqualNP.CircuitLowerBounds.Circuit,\n  PEqualNP.MetaComplexity.FanInTwo C →\n  (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) =\n    (18374966922701845311 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →\n  2 ≤ PEqualNP.NotBracket.notCount C",
+   "file": "lean/PEqualNP/Outside/L_meta_131005.lean",
+   "module": "PEqualNP.Outside.L_meta_131005",
+   "imports": [
+    "PEqualNP.Defs",
+    "PEqualNP.Library.Helpers.MarkedInversionRank",
+    "PEqualNP.MetaComplexity.Helpers.PermInputs"
+   ],
+   "unlocks": "Eliminates the zero-NOT and one-NOT branches of minimum-size search for six-input table 18374966922701845311.",
+   "dead": [],
+   "weight": 60,
+   "parallel": 1,
+   "lane": "main",
+   "depth": 0,
+   "takes_cuts": false,
+   "faithful_by_template": {
+    "template": "t27-two-not-floor",
+    "hash": "078922b33fa751969148dcf2ad689655ca89852a14c907aff732569a6874125a"
+   },
+   "sketch": "Use input masks 0, 16, 17, 19 in this inclusion order. Their table bits are 1, 0, 1, 0. Use PermInputs.relabel and rel_fold to append false and true after the six inputs, preserving gate operations and fan-in. Apply MarkedInversionRank.circuit_rank at the output wire. The two falls each force a strict rank increase, the middle step preserves order, and the final rank is less than two to the power of the NOT count. This excludes zero and one NOT. Size medium. Estimated 15 to 30 minutes with the bridge in hand.",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "held_now": false,
+   "holders_now": 0,
+   "offerable_now": true,
+   "posted_at": "2026-12-02T23:25:34.426Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
