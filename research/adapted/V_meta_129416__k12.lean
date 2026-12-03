@@ -2117,10 +2117,11 @@ private theorem pickedMatrixOK {ws : List Nat} {m b : Nat}
 private theorem pickedBinateOK {ws : List Nat} {m b : Nat}
     (pass : Matrix.pickedBinate ws (wordsFor ws m) b = true) :
     Matrix.binateClique ws (wordsFor ws m) b = true := by
-  by_cases nd : ws.Nodup
-  · obtain ⟨nv,mem⟩ := pickFacts ws m nd
-    simpa [Matrix.pickedBinate,Matrix.binateClique,nd,nv,mem] using pass
-  · simp [Matrix.pickedBinate,nd] at pass
+  simp only [Matrix.pickedBinate, Bool.and_eq_true, decide_eq_true_eq] at pass
+  obtain ⟨⟨nonempty, nd, high⟩, covered⟩ := pass
+  obtain ⟨nv, mem⟩ := pickFacts ws m nd
+  simp only [Matrix.binateClique, Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨⟨⟨nonempty, nd, nv, high⟩, mem⟩, covered⟩
 structure Codebook where
   lengths : List Nat
   symbols : Array Nat

@@ -39,6 +39,19 @@ run_case() {
   printf 'CASE %s %s sha=%s exit=%s\n' "$sample" "$pass" "$(sha256sum "$project/$file" | cut -c1-64)" "$code"
   grep -E 'checker stage:|^TIMING |ACCEPTED|REJECTED|CHECKER FAULT|error:|error\(' "$ctl/output.log" | tail -16 | cut -c1-700 || true
   if [[ "$code" != 0 ]] || ! grep -Eq '^ACCEPTED \(check\):' "$ctl/output.log"; then
+    printf '%s\n' '--- original verdict and Lean diagnostics ---'
+    tail -45 "$ctl/output.log" | cut -c1-1000
+    if grep -q '^REJECTED (does-not-compile)' "$ctl/output.log"; then
+      (
+        cd "$project/lean"
+        sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
+          --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+          env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 \
+          timeout -k 5 40 lake env lean "${file#lean/}"
+      ) >"$ctl/diagnostics-only.log" 2>&1 || true
+      printf '%s\n' '--- diagnostics only, separate from official verdict ---'
+      head -80 "$ctl/diagnostics-only.log" | cut -c1-1000
+    fi
     printf 'CASE-FAILED %s %s\n' "$sample" "$pass"
     failed=1
     return 1
