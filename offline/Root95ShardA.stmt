@@ -1,0 +1,152 @@
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67816170122 zs ([67816170122, 4363141439, 1091039297, 4032, 16515072, 1056964608, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67679821954 zs ([67679821954, 4363141439, 1091039297, 4032, 16515072, 1056964608, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67782083080 zs ([67782083080, 4363141439, 1091039297, 4032, 16515072, 1056964608, 2181570690, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67918431248 zs ([67918431248, 4363141439, 1091039297, 4032, 16515072, 1056964608, 2181570690, 8726282760, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67918431248 zs ([67918431248, 10907853450, 4363141439, 1091039297, 4032, 16515072, 1056964608, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 10907853450 zs ([10907853450, 4363141439, 1091039297, 4032, 16515072, 1056964608, 67645734912, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 4363141439 zs ([4363141439, 1091039297, 4032, 16515072, 1056964608, 67645734912, 2181570690, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 1091039297, 4032, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 17452568528, 1091039297, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 10907853450, 1091039297, 4032, 16515072, 1056964608, 67645734912, 4363141380, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 17452568528, 10907853450, 1091039297, 16515072, 1056964608, 67645734912, 4363141380] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 11 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 1 zs ([1, 1091039297, 63, 4032, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 4363141439 zs ([4363141439, 2131226751, 1091039297, 4032, 16515072, 67645734912, 2181570690, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 2131226751, 1091039297, 4032, 16515072, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 17452568528, 2131226751, 1091039297, 16515072, 67645734912, 2181570690, 4363141380, 8726282760] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 10907853450, 2131226751, 1091039297, 4032, 16515072, 67645734912, 4363141380, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 34905131071 zs ([34905131071, 17452568528, 10907853450, 2131226751, 1091039297, 16515072, 67645734912, 4363141380] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 11 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 1091039359 zs ([1091039359, 1091039297, 63, 4032, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67816170122 zs ([67816170122, 4363145156, 1091039297, 63, 16515072, 1056964608, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67679821954 zs ([67679821954, 4363145156, 1091039297, 63, 16515072, 1056964608, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 67782083080 zs ([67782083080, 4363145156, 1091039297, 63, 16515072, 1056964608, 2181570690, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 68191127584 zs ([68191127584, 4363145156, 1091039297, 63, 16515072, 1056964608, 2181570690, 8726282760, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 7 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 68191127584 zs ([68191127584, 10907853450, 4363145156, 1091039297, 63, 16515072, 1056964608, 17452565520] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 10907853450 zs ([10907853450, 4363145156, 1091039297, 63, 16515072, 1056964608, 67645734912, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 4363145156 zs ([4363145156, 1091039297, 63, 16515072, 1056964608, 67645734912, 2181570690, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 17452568528 zs ([17452568528, 1091039297, 63, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 17452568528 zs ([17452568528, 10907853450, 1091039297, 63, 16515072, 1056964608, 67645734912, 4363141380, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 11 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 64 zs ([64, 1091039297, 4032, 63, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 4363145156 zs ([4363145156, 2131230657, 1091039297, 63, 16515072, 67645734912, 2181570690, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 17452568528 zs ([17452568528, 2131230657, 1091039297, 63, 16515072, 67645734912, 2181570690, 4363141380, 8726282760, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 8 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 17452568528 zs ([17452568528, 10907853450, 2131230657, 1091039297, 63, 16515072, 67645734912, 4363141380, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 11 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 1091043265 zs ([1091043265, 1091039297, 4032, 63, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 11 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 262144 zs ([262144, 1091039297, 16515072, 63, 4032, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 10 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 2147479617 zs ([2147479617, 1107292225, 1091039297, 63, 4032, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 10 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 5469368645 zs ([5469368645, 4363141380, 1091039297, 63, 4032, 1056964608, 67645734912, 2181570690, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 2131226751 zs ([2131226751, 63, 1107292225, 4032, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 2131230657 zs ([2131230657, 4032, 1107292225, 63, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset) ∧
+(∀ zs : List Nat, zs.length ≤ 9 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+      (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+      5551942363 true 19315291217 zs ([19315291217, 17452565520, 1107292225, 63, 4032, 67645734912, 2181570690, 4363141380, 8726282760, 34905131040] : List Nat).toFinset)
