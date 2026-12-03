@@ -4363,9 +4363,12 @@ theorem projected_five_without_not :
 private theorem crop_inventory :
     ∀ w ∈ branchAvailable, inAvailM crop projectedAvailable (w &&& crop) := by
   have hAll : (branch.ws.map W.tt).all
-      (fun w => decide (inAvailM crop projectedAvailable (w &&& crop))) = true := by
+      (fun w =>
+        let x := w &&& crop
+        decide (x = 0 ∨ x = crop ∨ x ∈ projectedAvailable)) = true := by
     decide +kernel
   intro w hw
+  unfold inAvailM
   exact of_decide_eq_true (List.all_eq_true.mp hAll w (List.mem_toFinset.mp hw))
 
 private theorem flat_count :
