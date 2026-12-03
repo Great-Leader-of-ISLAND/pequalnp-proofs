@@ -1,0 +1,70 @@
+import PEqualNP.Defs
+import PEqualNP.Library.Helpers.MarkedInversionRank
+import PEqualNP.MetaComplexity.Helpers.PermInputs
+
+namespace PEqualNP.Outside.L_meta_131765
+open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
+open PEqualNP.MetaComplexity.Helpers.PermInputs
+
+def keep : Fin 6 → Fin 8 := fun i => ⟨i.val, by omega⟩
+
+theorem pad (x : Fin 6 → Bool) :
+    Rel 6 8 keep (List.ofFn x) (List.ofFn x ++ [false,true]) := by
+  refine ⟨by simp, by simp, ?_⟩
+  intro w
+  by_cases hw : w < 6
+  · simp only [wmap, dif_pos hw, keep]
+    exact List.getD_append _ _ _ _ (by simpa using hw)
+  · have h₁ : (List.ofFn x).length ≤ w := by simpa using Nat.le_of_not_gt hw
+    have h₂ : (List.ofFn x ++ [false,true]).length ≤ w - 6 + 8 := by simp <;> omega
+    simp only [wmap, dif_neg hw, List.getD_eq_default _ _ h₁, List.getD_eq_default _ _ h₂]
+
+theorem keepCount (C : Circuit) :
+    PEqualNP.NotBracket.notCount (relabel 6 8 keep C) = PEqualNP.NotBracket.notCount C := by
+  unfold PEqualNP.NotBracket.notCount relabel
+  rw [List.filter_map, List.length_map] <;> rfl
+
+theorem rankFloor {a b c d k : Nat} (ab : a < b) (bc : b ≤ c) (cd : c < d)
+    (dk : d < 2 ^ k) : 2 ≤ k := by
+  by_contra small
+  have cap : 2 ^ k ≤ 2 := Nat.pow_le_pow_right (by decide : 0 < 2) (show k ≤ 1 by omega)
+  omega
+
+def x (mask : Nat) (i : Fin 6) := mask.testBit i.val
+
+theorem floorProof (C : Circuit) (fan : FanInTwo C)
+    (ev : ∀ x : Fin 6 → Bool, C.eval (List.ofFn x) =
+      (7421773853659656072 : Nat).testBit (tableIndex x)) : 2 ≤ PEqualNP.NotBracket.notCount C := by
+  let D := relabel 6 8 keep C
+  have df : FanInTwo D := by
+    intro g hg
+    obtain ⟨g0, mem, rfl⟩ := List.mem_map.1 hg
+    exact ⟨(fan g0 mem).1, by simpa [relGate] using (fan g0 mem).2⟩
+  obtain ⟨h, mono, bound, stable⟩ := PEqualNP.MarkedInversionRank.circuit_rank (n := 6) D df
+  have output (z : Fin 6 → Bool) :
+      (D.wires (List.ofFn z ++ [false,true])).getD D.output false =
+        (7421773853659656072 : Nat).testBit (tableIndex z) :=
+    ((rel_fold 6 8 keep C.gates _ _ (pad z)).2.2 C.output).trans (ev z)
+  have rise (i j : Nat) (xy : x i ≤ x j)
+      (hi : (7421773853659656072 : Nat).testBit (tableIndex (x i)) = true)
+      (hj : (7421773853659656072 : Nat).testBit (tableIndex (x j)) = false) :
+      h (x i) < h (x j) := by
+    apply lt_of_le_of_ne (mono xy)
+    intro eq
+    have one := stable _ _ xy eq D.output ((output _).trans hi)
+    rw [output, hj] at one
+    contradiction
+  have first := rise 32 56 (by decide) (by decide) (by decide)
+  have mid : h (x 56) ≤ h (x 62) := mono (by decide : x 56 ≤ x 62)
+  have last := rise 62 63 (by decide) (by decide) (by decide)
+  rw [← keepCount C]
+  exact rankFloor first mid last (bound (x 63))
+end PEqualNP.Outside.L_meta_131765
+
+theorem PEqualNP.Outside.L_meta_131765 :
+∀ C : PEqualNP.CircuitLowerBounds.Circuit,
+  PEqualNP.MetaComplexity.FanInTwo C →
+  (∀ x : Fin 6 → Bool, C.eval (List.ofFn x) =
+    (7421773853659656072 : Nat).testBit (PEqualNP.MetaComplexity.tableIndex x)) →
+  2 ≤ PEqualNP.NotBracket.notCount C :=
+  PEqualNP.Outside.L_meta_131765.floorProof
