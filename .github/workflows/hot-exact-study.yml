@@ -1,0 +1,156 @@
+name: Research exact Lean on a prebuilt same-runner base
+on:
+  push:
+    branches: ['co-lab-hot-runner-20261203']
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    steps:
+      - name: Fetch candidate and pinned upstream
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          base=$(jq -er '.base | select(test("^[0-9a-f]{40}$"))' source/research/verification.json)
+          git init -q project
+          # Keep the full commit tree. The original materialise guard fetches listed Outside dependencies.
+          git -C project remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git -C project sparse-checkout set --no-cone '/*' '!/lean/PEqualNP/Outside/'
+          GIT_TERMINAL_PROMPT=0 git -C project fetch -q --depth=1 --no-tags --filter=blob:none origin "$base"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$base"
+          test ! -e project/lean/PEqualNP/Outside
+      - name: Install pinned Lean
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore pinned Mathlib
+        working-directory: project/lean
+        timeout-minutes: 15
+        run: lake exe cache get
+      - name: Prebuild trusted definitions and verifier on this runner
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          [[ ! -e PEqualNP/Outside && ! -L PEqualNP/Outside ]]
+          test "$(cat lean-toolchain)" = leanprover/lean4:v4.36.0
+          echo '353334396ecc2c5ca2dca07f00d26b771834c2a686490dbe87b55072f5c02b1d  ../tools/check-lean.mjs' | sha256sum -c --strict
+          echo '7fdeb2235735d6f9e029bae0d82ef8611905dc6e6159d791ec92186db9d89b45  ../.github/scripts/base-verify.mjs' | sha256sum -c --strict
+          printf 'HOT_PREBUILD_START %s\n' "$(date -u +%FT%T.%3NZ)"
+          export PEQUALNP_REAL_LAKE="$(readlink -f "$("$HOME/.elan/bin/elan" which lake)")"
+          tc=$(dirname "$PEQUALNP_REAL_LAKE")
+          case "$tc/" in "$HOME"/.elan/toolchains/*/bin/) ;; *) exit 1 ;; esac
+          [[ -x "$PEQUALNP_REAL_LAKE" && -x "$tc/lean" ]]
+          export PATH="$tc:$PATH" PEQUALNP_HOME="$RUNNER_TEMP/lean-hot-queue"
+          export LAKE_ARTIFACT_CACHE=false
+          ../tools/bin/lake build checklemma +Mathlib +PEqualNP.Defs
+          [[ ! -e PEqualNP/Outside && ! -L PEqualNP/Outside ]]
+          node ../.github/scripts/base-verify.mjs project-only "$PWD"
+          [[ ! -e .lake/check.lock && ! -L .lake/check.lock ]]
+          "$PEQUALNP_REAL_LAKE" build --no-build checklemma +Mathlib +PEqualNP.Defs
+          printf 'HOT_PREBUILD_END %s\n' "$(date -u +%FT%T.%3NZ)"
+          raw=$(du --apparent-size --block-size=1 -sc "$HOME/.elan" .lake | awk 'END {print $1}')
+          files=$(find "$HOME/.elan" .lake -printf '.' | wc -c)
+          free=$(df -B1 --output=avail . | awk 'END {print $1}')
+          for value in "$raw" "$files" "$free"; do
+            [[ "$value" =~ ^[0-9]+$ ]]
+          done
+          if (( raw > 8000000000 || files > 100000 )); then
+            echo "::warning::Trusted local-in-runner tree exceeds the former cache volume threshold; this workflow never uploads it."
+            warning=above
+          else
+            warning=within
+          fi
+          printf 'HOT_VOLUME raw_bytes=%s entries=%s filesystem_free_bytes=%s warning=%s uploads=0\n' "$raw" "$files" "$free" "$warning"
+          if (( free < 1073741824 )); then
+            echo "Fault: insufficient scratch free space before candidate build" >&2
+            exit 1
+          fi
+          printf '%s\n' "$tc" >> "$GITHUB_PATH"
+          printf 'HOT_REAL_LAKE=%s\n' "$PEQUALNP_REAL_LAKE" >> "$GITHUB_ENV"
+          printf 'HOT_BASE_READY %s\n' "$(date -u +%FT%T.%3NZ)"
+      - name: Run original source format guards
+        run: |
+          set -euo pipefail
+          mkdir control
+          meta=source/research/verification.json
+          unit=$(jq -er '.gap | select(test("^L-[a-z0-9]+(-[a-z0-9]+)*$"))' "$meta")
+          kind=$(jq -er '.kind | select(. == "check" or . == "refute")' "$meta")
+          file=$(jq -er '.file | select(test("^lean/PEqualNP/Outside/[LV]_[A-Za-z0-9_]+\\.lean$"))' "$meta")
+          candidate="source/research/$(basename "$file")"
+          script=project/.github/scripts/outside-guard.mjs
+          base_verify=project/.github/scripts/base-verify.mjs
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
+          test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
+          curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
+            "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json
+          guard() {
+            local out
+            out=$(node "$script" "$@") || { printf '%s\n' "$out"; return 1; }
+            printf '%s\n' "$out"
+            test "$(printf '%s\n' "$out" | tail -n 1)" = "GUARD OK: $1"
+          }
+          guard gap control/gap.json "$unit" "$file" control "$kind"
+          test "$(cat control/gap.kind)" = "$kind"
+          test "$(cat control/checker.kind)" = "$kind"
+          test "$(node "$base_verify" on-tree project "$file")" = absent
+          guard imports "$candidate" control/imports.json "$file" "$kind"
+          node "$base_verify" materialise project listed control/imports.json
+          guard closure project control/imports.json "$file" control "$kind"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          test ! -e "project/$file"
+          mkdir -p "$(dirname "project/$file")"
+          cp "$candidate" "project/$file"
+          # Like upstream, close the partial clone's fetch path before any supplied Lean code runs.
+          git -C project remote remove origin
+          git -C project config --unset extensions.partialclone || true
+          test -z "$(git -C project remote)"
+          test -z "$(git -C project config --get extensions.partialclone || true)"
+      - name: Run original exact-statement checker
+        working-directory: project
+        run: |
+          set -euo pipefail
+          meta=../source/research/verification.json
+          file=$(jq -er .file "$meta")
+          kind=$(cat ../control/checker.kind)
+          for out in lean/.lake/build/lib/lean/PEqualNP/Outside lean/.lake/build/ir/PEqualNP/Outside; do
+            if [ -d "$out" ]; then
+              test -z "$(find "$out" -mindepth 1 ! -type d -print -quit)"
+            fi
+          done
+          printf 'HOT_CANDIDATE_FRESH %s\n' "$(date -u +%FT%T.%3NZ)"
+          outside=$(wc -l < ../control/outside-imports.txt)
+          minutes=$((20 + 4 * outside))
+          if (( minutes > 45 )); then minutes=45; fi
+          sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
+            --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+            env HOME="$HOME" PATH="$PATH" PEQUALNP_REAL_LAKE="$HOT_REAL_LAKE" PEQUALNP_HOME="$RUNNER_TEMP/lean-hot-queue" LEAN_NUM_THREADS=3 \
+            timeout -k 30 "$((60 * minutes + 60))" node tools/check-lean.mjs "$file" ../control/statement.txt "$kind" \
+            | tee ../control/checker.out
+      - name: Publish preflight receipt
+        run: |
+          set -euo pipefail
+          printf 'HOT_RECEIPT_START %s\n' "$(date -u +%FT%T.%3NZ)"
+          meta=source/research/verification.json
+          file=$(jq -er .file "$meta")
+          digest() { sha256sum "$1" | cut -d ' ' -f 1; }
+          cmp "source/research/$(basename "$file")" "project/$file"
+          test "$(digest "project/$file")" = "$(jq -r .sha256 "$meta")"
+          test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
+          test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
+          git -C project diff --exit-code HEAD --
+          python3 -I source/research/outside-proof.py publish-result "$meta" control/checker.out control/outside-imports.txt
+          printf 'HOT_RECEIPT_END %s\n' "$(date -u +%FT%T.%3NZ)"
