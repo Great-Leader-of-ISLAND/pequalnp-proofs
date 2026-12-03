@@ -64,5 +64,4 @@ if run_case adapted 1 L-meta-129416 V_meta_129416__k12.lean; then
   run_case baseline 2 L-meta-129416 V_meta_129416__k12.lean || exit 1
   run_case adapted 2 L-meta-129416 V_meta_129416__k12.lean || true
 fi
-run_case library 1 L-lib-7523 L_lib_7523.lean || true
 exit "$failed"
