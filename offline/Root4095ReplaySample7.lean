@@ -4420,13 +4420,218 @@ theorem projected_seven_gate_control :
 #print axioms branch_is_enumerated
 #print axioms projected_seven_gate_control
 
+
+namespace SampleReplay
+
+structure Encoded where
+  fuel : Nat
+  nb : Bool
+  last : Nat
+  slots : List Nat
+  edges : List Nat
+
+structure Row where
+  fuel : Nat
+  state : StB
+  edges : List Nat
+
+def words : Array W := #[
+  1, 4032, 4033, 258048, 16515072, 1056964608, 2181570690, 2181570691, 2181574594, 2181574595, 4363141380, 4378607876, 5352997124, 8726282760, 8726282761, 8726286280, 8726286281, 10907853450, 10907853451, 10907856842, 10907856843, 17452565520, 17452565521, 34905131040, 35425224736, 67645734912, 67645734913
+].map (mkW rootPairs [])
+
+def encoded : Array Encoded := #[
+  ⟨8, true, 35425224736, [24, 20, 3, 4, 25, 10, 21], []⟩,
+  ⟨9, true, 10907856843, [20, 3, 4, 5, 25, 10, 21, 23], [0]⟩,
+  ⟨9, true, 35425224736, [24, 9, 3, 4, 25, 10, 13, 21], []⟩,
+  ⟨10, true, 2181574595, [9, 3, 4, 5, 25, 10, 13, 21, 23], [1, 2]⟩,
+  ⟨9, true, 35425224736, [24, 16, 3, 4, 25, 6, 10, 21], []⟩,
+  ⟨10, true, 8726286281, [16, 3, 4, 5, 25, 6, 10, 21, 23], [1, 4]⟩,
+  ⟨9, true, 10907853450, [17, 11, 2, 3, 5, 25, 21, 23], []⟩,
+  ⟨10, true, 4378607876, [11, 2, 3, 5, 25, 6, 13, 21, 23], [6]⟩,
+  ⟨9, true, 10907853450, [17, 12, 2, 3, 4, 25, 21, 23], []⟩,
+  ⟨10, true, 5352997124, [12, 2, 3, 4, 25, 6, 13, 21, 23], [8]⟩,
+  ⟨10, true, 35425224736, [24, 2, 3, 4, 25, 6, 10, 13, 21], []⟩,
+  ⟨9, true, 35425224736, [24, 17, 2, 3, 4, 25, 10, 21], []⟩,
+  ⟨10, true, 10907853450, [17, 2, 3, 4, 5, 25, 10, 21, 23], [1, 11]⟩,
+  ⟨11, true, 4033, [2, 3, 4, 5, 25, 6, 10, 13, 21, 23], [3, 5, 7, 9, 10, 12]⟩,
+  ⟨11, true, 67645734913, [26, 1, 3, 4, 5, 6, 10, 13, 21, 23], []⟩,
+  ⟨9, true, 35425224736, [24, 18, 1, 3, 4, 25, 10, 21], []⟩,
+  ⟨10, true, 10907853451, [18, 1, 3, 4, 5, 25, 10, 21, 23], [1, 15]⟩,
+  ⟨9, true, 35425224736, [24, 15, 7, 3, 4, 25, 10, 21], []⟩,
+  ⟨10, true, 8726286280, [15, 7, 3, 4, 5, 25, 10, 21, 23], [1, 17]⟩,
+  ⟨9, true, 10907853451, [18, 11, 1, 3, 5, 25, 21, 23], []⟩,
+  ⟨10, true, 4378607876, [11, 7, 1, 3, 5, 25, 13, 21, 23], [19]⟩,
+  ⟨9, true, 10907853451, [18, 12, 1, 3, 4, 25, 21, 23], []⟩,
+  ⟨10, true, 5352997124, [12, 7, 1, 3, 4, 25, 13, 21, 23], [21]⟩,
+  ⟨10, true, 35425224736, [24, 7, 1, 3, 4, 25, 10, 13, 21], []⟩,
+  ⟨11, true, 2181570691, [7, 1, 3, 4, 5, 25, 10, 13, 21, 23], [3, 16, 18, 20, 22, 23]⟩,
+  ⟨10, true, 35425224736, [24, 14, 1, 3, 4, 25, 6, 10, 21], []⟩,
+  ⟨11, true, 8726282761, [14, 1, 3, 4, 5, 25, 6, 10, 21, 23], [5, 16, 25]⟩,
+  ⟨10, true, 35425224736, [24, 22, 1, 3, 4, 25, 6, 10, 13], []⟩,
+  ⟨11, true, 17452565521, [22, 1, 3, 4, 5, 25, 6, 10, 13, 23], [27]⟩,
+  ⟨9, true, 67645734913, [26, 19, 3, 4, 5, 10, 21, 23], []⟩,
+  ⟨8, true, 35425224736, [24, 22, 19, 3, 4, 25, 10], []⟩,
+  ⟨9, true, 17452565521, [22, 19, 3, 4, 5, 25, 10, 23], [30]⟩,
+  ⟨8, true, 67645734913, [26, 24, 19, 3, 4, 10, 21], []⟩,
+  ⟨9, true, 35425224736, [24, 19, 0, 3, 4, 25, 10, 21], [32]⟩,
+  ⟨10, true, 10907856842, [19, 0, 3, 4, 5, 25, 10, 21, 23], [1, 29, 31, 33]⟩,
+  ⟨10, true, 67645734913, [26, 8, 3, 4, 5, 10, 13, 21, 23], []⟩,
+  ⟨9, true, 35425224736, [24, 14, 8, 3, 4, 25, 10, 21], []⟩,
+  ⟨10, true, 8726282761, [14, 8, 3, 4, 5, 25, 10, 21, 23], [1, 36]⟩,
+  ⟨9, true, 35425224736, [24, 22, 8, 3, 4, 25, 10, 13], []⟩,
+  ⟨10, true, 17452565521, [22, 8, 3, 4, 5, 25, 10, 13, 23], [38]⟩,
+  ⟨9, true, 67645734913, [26, 24, 8, 3, 4, 10, 13, 21], []⟩,
+  ⟨10, true, 35425224736, [24, 8, 0, 3, 4, 25, 10, 13, 21], [40]⟩,
+  ⟨11, true, 2181574594, [8, 0, 3, 4, 5, 25, 10, 13, 21, 23], [3, 34, 35, 37, 39, 41]⟩,
+  ⟨10, true, 67645734913, [26, 15, 3, 4, 5, 6, 10, 21, 23], []⟩,
+  ⟨9, true, 35425224736, [24, 22, 15, 3, 4, 25, 6, 10], []⟩,
+  ⟨10, true, 17452565521, [22, 15, 3, 4, 5, 25, 6, 10, 23], [44]⟩,
+  ⟨9, true, 67645734913, [26, 24, 15, 3, 4, 6, 10, 21], []⟩,
+  ⟨10, true, 35425224736, [24, 15, 0, 3, 4, 25, 6, 10, 21], [46]⟩,
+  ⟨11, true, 8726286280, [15, 0, 3, 4, 5, 25, 6, 10, 21, 23], [5, 34, 43, 45, 47]⟩,
+  ⟨10, true, 67645734913, [26, 11, 1, 3, 5, 6, 13, 21, 23], []⟩,
+  ⟨10, true, 8726282761, [14, 11, 1, 3, 5, 25, 6, 21, 23], [19]⟩,
+  ⟨10, true, 17452565521, [22, 11, 1, 3, 5, 25, 6, 13, 23], []⟩,
+  ⟨9, true, 67645734913, [26, 17, 11, 1, 3, 5, 21, 23], []⟩,
+  ⟨9, true, 17452565521, [22, 17, 11, 1, 3, 5, 25, 23], []⟩,
+  ⟨10, true, 10907853450, [17, 11, 0, 1, 3, 5, 25, 21, 23], [19, 52, 53]⟩,
+  ⟨11, true, 4378607876, [11, 0, 1, 3, 5, 25, 6, 13, 21, 23], [49, 50, 51, 54]⟩,
+  ⟨10, true, 67645734913, [26, 12, 1, 3, 4, 6, 13, 21, 23], []⟩,
+  ⟨10, true, 8726282761, [14, 12, 1, 3, 4, 25, 6, 21, 23], [21]⟩,
+  ⟨10, true, 17452565521, [22, 12, 1, 3, 4, 25, 6, 13, 23], []⟩,
+  ⟨9, true, 67645734913, [26, 17, 12, 1, 3, 4, 21, 23], []⟩,
+  ⟨9, true, 17452565521, [22, 17, 12, 1, 3, 4, 25, 23], []⟩,
+  ⟨10, true, 10907853450, [17, 12, 0, 1, 3, 4, 25, 21, 23], [21, 59, 60]⟩,
+  ⟨11, true, 5352997124, [12, 0, 1, 3, 4, 25, 6, 13, 21, 23], [56, 57, 58, 61]⟩,
+  ⟨10, true, 67645734913, [26, 24, 1, 3, 4, 6, 10, 13, 21], []⟩,
+  ⟨11, true, 35425224736, [24, 0, 1, 3, 4, 25, 6, 10, 13, 21], [63]⟩,
+  ⟨10, true, 67645734913, [26, 17, 1, 3, 4, 5, 10, 21, 23], []⟩,
+  ⟨9, true, 35425224736, [24, 22, 17, 1, 3, 4, 25, 10], []⟩,
+  ⟨10, true, 17452565521, [22, 17, 1, 3, 4, 5, 25, 10, 23], [66]⟩,
+  ⟨9, true, 67645734913, [26, 24, 17, 1, 3, 4, 10, 21], []⟩,
+  ⟨10, true, 35425224736, [24, 17, 0, 1, 3, 4, 25, 10, 21], [68]⟩,
+  ⟨11, true, 10907853450, [17, 0, 1, 3, 4, 5, 25, 10, 21, 23], [16, 34, 65, 67, 69]⟩,
+  ⟨12, true, 1, [0, 1, 3, 4, 5, 25, 6, 10, 13, 21, 23], [13, 14, 24, 26, 28, 42, 48, 55, 62, 64, 70]⟩
+]
+
+def rowAt (i : Nat) : Row :=
+  let r := encoded[i]?.getD ⟨0, false, 0, [], []⟩
+  ⟨r.fuel, ⟨r.nb, r.last, 0, r.slots.map (fun w => words[w]?.getD (mkW rootPairs [] 0))⟩, r.edges⟩
+
+def children (r : Row) : List StB :=
+  kidsLB board rootCuts 0 (r.fuel - 1) r.state
+
+def link (i k : Nat) (child : StB) : Bool :=
+  decide (i < encoded.size ∧ (rowAt i).fuel = k ∧ (rowAt i).state = child)
+
+def links (k : Nat) : List StB → List Nat → Bool
+  | [], [] => true
+  | c :: cs, i :: is => link i k c && links k cs is
+  | _, _ => false
+
+theorem links_cover {k : Nat} {cs : List StB} {rs : List Nat}
+    (h : links k cs rs = true) :
+    ∀ c ∈ cs, ∃ i < encoded.size, (rowAt i).fuel = k ∧ (rowAt i).state = c := by
+  induction cs generalizing rs with
+  | nil => simp
+  | cons e es ih =>
+    cases rs with
+    | nil => simp [links] at h
+    | cons i is =>
+      simp only [links, Bool.and_eq_true] at h
+      intro c hc
+      rcases List.mem_cons.mp hc with rfl | hc
+      · exact ⟨i, of_decide_eq_true h.1⟩
+      · exact ih h.2 c hc
+
+def checkRow (r : Row) : Bool :=
+  decide (3 ≤ r.fuel ∧ r.state.ws.map W.tt ≠ [target]) &&
+    links (r.fuel - 1) (children r) r.edges
+
+def checkAll : Bool := (List.range encoded.size).all (fun i => checkRow (rowAt i))
+
+def Refuted (k : Nat) (c : StB) : Prop :=
+  (c.ws.map W.tt).Nodup →
+  (∀ w ∈ c.ws, WWF board rootPairs [] w) →
+  LaneInvNB c.nb (fun _ => rootAvailable) [] k c.pz c.ws →
+  ∀ zs : List Nat, zs.length ≤ k →
+    ¬ livePorNB (bopM board) (uopM board) target c.nb c.ls zs (c.ws.map W.tt).toFinset
+
+theorem expand_refuted {r : Row} (hk : 3 ≤ r.fuel)
+    (hng : r.state.ws.map W.tt ≠ [target])
+    (hchild : ∀ c ∈ children r, Refuted (r.fuel - 1) c) :
+    Refuted r.fuel r.state := by
+  intro hnd hwf hinv zs hlen h
+  have hka : r.fuel - 3 + 3 = r.fuel := by omega
+  have hkn : r.fuel - 3 + 2 = r.fuel - 1 := by omega
+  have hinv' : LaneInvNB r.state.nb (fun _ => rootAvailable) [] (r.fuel - 3 + 3)
+      r.state.pz r.state.ws := by
+    rw [hka]
+    exact hinv
+  obtain ⟨c, hc, tail, htail, hnd', hwf', hi', ht⟩ := step_kidsLB
+    (M := board) (target := target) (avM_fn := fun _ => rootAvailable)
+    (pairs := rootPairs) (lanes := []) (k := r.fuel - 3)
+    (valid_mkPairs board target (List.range 36)) (by simp)
+    hnd hwf hinv' h (by omega) hng
+  rw [hkn] at hc htail hi'
+  exact hchild c hc hnd' hwf' hi' tail htail ht
+
+theorem all_refuted (checked : checkAll = true) :
+    ∀ i < encoded.size, Refuted (rowAt i).fuel (rowAt i).state := by
+  have aux : ∀ k i, i < encoded.size → (rowAt i).fuel = k →
+      Refuted (rowAt i).fuel (rowAt i).state := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | ind k ih =>
+      intro i hi hfuel
+      have hcheck : checkRow (rowAt i) = true :=
+        List.all_eq_true.mp checked i (List.mem_range.mpr hi)
+      simp only [checkRow, Bool.and_eq_true, decide_eq_true_eq] at hcheck
+      apply expand_refuted hcheck.1.1 hcheck.1.2
+      intro c hc
+      obtain ⟨j, hj, hjfuel, hjstate⟩ := links_cover hcheck.2 c hc
+      have hlt : (rowAt i).fuel - 1 < k := by omega
+      have hproof := ih ((rowAt i).fuel - 1) hlt j hj hjfuel
+      rwa [hjfuel, hjstate] at hproof
+  intro i hi
+  exact aux _ i hi rfl
+
+def sampleState : StB :=
+  ⟨true, 1, 0, [1, 4032, 258048, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040].map (mkW rootPairs [])⟩
+
+set_option maxHeartbeats 30000000 in
+set_option maxRecDepth 30000 in
+theorem certificate_checked : checkAll = true := by
+  decide +kernel
+
+theorem sample_rejected :
+    ∀ zs : List Nat, zs.length ≤ 12 →
+      ¬ livePorNB (bopM board) (uopM board) target true 1 zs
+        ([1, 4032, 258048, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset := by
+  have hb : (rowAt 71).fuel = 12 := by decide +kernel
+  have hs : (rowAt 71).state = sampleState := by decide +kernel
+  have hh := all_refuted certificate_checked 71 (by decide +kernel)
+  rw [hb, hs] at hh
+  have wf : ∀ w ∈ sampleState.ws, WWF board rootPairs [] w := by
+    intro w hw
+    exact checkW_WWF (List.all_eq_true.mp
+      (show sampleState.ws.all (checkW board rootPairs []) = true from by decide +kernel) w hw)
+  have hinput : (sampleState.ws.map W.tt).toFinset = ([1, 4032, 258048, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset := by
+    decide +kernel
+  intro zs hk
+  rw [← hinput]
+  exact hh (by decide +kernel) wf (by simp [LaneInvNB, sampleState]) zs hk
+
+end SampleReplay
+
 end IndependentBranch124782
 end PEqualNP.Outside.V_meta_124744__k14_aux
 
--- Existing offline verifier entry point for the identical branch proposition.
-theorem PEqualNP.Outside.IndependentBranch124782 :
-  PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.branch ∈ PEqualNP.Outside.V_meta_124744__k14_aux.kidsLB PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.board PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.rootCuts 0 PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.childBudget PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.rootState ∧
-    PEqualNP.Outside.V_meta_124744__k14_aux.liveStepPorNB (PEqualNP.Outside.V_meta_124744__k14_aux.bopM PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.board) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.board) true 0 PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.rootAvailable PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.firstOutput PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.branchAvailable ∧
-    (∀ zs : List Nat, zs.length ≤ PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.childBudget →
-      ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB (PEqualNP.Outside.V_meta_124744__k14_aux.bopM PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.board) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.board) PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.target PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.branch.nb PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.branch.ls zs PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.branchAvailable) :=
-  PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.selected_branch_join
+theorem PEqualNP.Outside.Root4095ReplaySample7 :
+∀ zs : List Nat, zs.length ≤ 12 →
+  ¬ PEqualNP.Outside.V_meta_124744__k14_aux.livePorNB
+    (PEqualNP.Outside.V_meta_124744__k14_aux.bopM 68719476735) (PEqualNP.Outside.V_meta_124744__k14_aux.uopM 68719476735)
+    5551942363 true 1 zs ([1, 4032, 258048, 16515072, 1056964608, 67645734912, 2181570690, 4363141380, 8726282760, 17452565520, 34905131040] : List Nat).toFinset
+  := PEqualNP.Outside.V_meta_124744__k14_aux.IndependentBranch124782.SampleReplay.sample_rejected
+
+#print axioms PEqualNP.Outside.Root4095ReplaySample7
