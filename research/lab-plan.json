@@ -1,5 +1,7 @@
 {
   "schema": 1,
-  "mode": "seed",
-  "base": "1f1bdc9238597a4ce7c1d7fb0291a18c2e9bcd36"
+  "mode": "cache",
+  "base": "1f1bdc9238597a4ce7c1d7fb0291a18c2e9bcd36",
+  "cache_manifest_sha256": "1466bc84a05a7161b029e016253076429ec64ec01069c3bb7d4ed720f9cec020",
+  "seed_run_id": "47332674907"
 }
