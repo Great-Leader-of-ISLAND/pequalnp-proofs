@@ -1,0 +1,151 @@
+name: Prepare trusted production proof base
+
+"on":
+  workflow_dispatch:
+    inputs:
+      upstream:
+        description: Exact approved open-goat/pequalnp-proofs main commit
+        required: true
+        type: string
+      active_cache_bytes:
+        description: Current fork cache usage in bytes, checked by the dispatcher
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: prepare-proof-base-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' &&
+      github.event.repository.fork && !github.event.repository.private &&
+      github.event.repository.default_branch == 'main' &&
+      github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      W: /opt/pnp
+      ELAN_HOME: /opt/pnp/elan
+      ELAN_VERSION: v4.4.0
+      ELAN_SHA256: 0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+      BASE_VERIFY_SHA256: 7fdeb2235735d6f9e029bae0d82ef8611905dc6e6159d791ec92186db9d89b45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the approved official base only
+        env:
+          UPSTREAM: ${{ inputs.upstream }}
+          ACTIVE_CACHE_BYTES: ${{ inputs.active_cache_bytes }}
+        run: |
+          set -euo pipefail
+          [[ "$UPSTREAM" =~ ^[a-f0-9]{40}$ ]] || { echo "Expected a full upstream commit SHA" >&2; exit 1; }
+          [[ "$ACTIVE_CACHE_BYTES" =~ ^(0|[1-9][0-9]{0,9})$ ]] || { echo "Expected current cache usage in bytes" >&2; exit 1; }
+          # The dispatcher must read the repository's cache-usage API immediately before dispatch.
+          # The reserved 3.8 GB includes margin over the 3.6 GB compressed probe limit below.
+          (( ACTIVE_CACHE_BYTES <= 6200000000 )) || { echo "Insufficient free cache capacity" >&2; exit 1; }
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 && ! -e "$W" && ! -L "$W" ]] || exit 1
+          sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0755 "$W"
+          git init -q "$W/base"
+          git -C "$W/base" remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git -C "$W/base" sparse-checkout set --no-cone '/*' '!/lean/PEqualNP/Outside/'
+          # Fetch the official branch, never a caller-provided URL or an unadvertised raw object.
+          GIT_TERMINAL_PROMPT=0 git -C "$W/base" fetch -q --no-tags --depth=1 --filter=blob:none origin refs/heads/main
+          [[ "$(git -C "$W/base" rev-parse FETCH_HEAD)" == "$UPSTREAM" ]] || { echo "Official main differs from the approved upstream commit" >&2; exit 1; }
+          git -C "$W/base" checkout -q --detach "$UPSTREAM"
+          [[ "$(git -C "$W/base" rev-parse HEAD)" == "$UPSTREAM" ]] || exit 1
+          [[ ! -e "$W/base/lean/PEqualNP/Outside" && ! -L "$W/base/lean/PEqualNP/Outside" ]] || exit 1
+          printf '%s  %s\n' "$BASE_VERIFY_SHA256" "$W/base/.github/scripts/base-verify.mjs" | sha256sum -c -
+
+      - name: Compute the exact production base key
+        id: basekey
+        run: |
+          set -euo pipefail
+          key=$(node "$W/base/.github/scripts/base-verify.mjs" key "$W/base" | tail -n 1)
+          [[ "$key" =~ ^pnp-base-v1-[a-f0-9]{64}$ ]] || exit 1
+          printf 'base_key=%s\ncache_key=pnp-prod-%s\n' "$key" "$key" >> "$GITHUB_OUTPUT"
+
+      - name: Check for an existing exact key without restoring it
+        id: lookup
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: ${{ steps.basekey.outputs.cache_key }}
+          lookup-only: true
+          path: |
+            /opt/pnp/elan
+            /opt/pnp/base/lean/.lake
+            /opt/pnp/pnp-base.manifest
+
+      - name: Refuse an existing entry and install the pinned toolchain
+        env:
+          CACHE_HIT: ${{ steps.lookup.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          [[ "$CACHE_HIT" != true ]] || { echo "Refusing to replace the existing exact cache key" >&2; exit 1; }
+          cd "$W/base/lean"
+          sh "$W/base/.github/scripts/install-elan.sh" "$ELAN_VERSION" "$ELAN_SHA256" "$ELAN_HOME" "$(cat lean-toolchain)"
+          lake=$("$ELAN_HOME/bin/elan" which lake)
+          tc=$(dirname "$(readlink -f "$lake")")
+          [[ "$tc" == "$ELAN_HOME"/toolchains/*/bin && -x "$tc/lake" && -x "$tc/lean" ]] || exit 1
+          printf 'TC_BIN=%s\n' "$tc" >> "$GITHUB_ENV"
+
+      - name: Build and seal the verified candidate-free base
+        id: seal
+        env:
+          BASE_KEY: ${{ steps.basekey.outputs.base_key }}
+        run: |
+          set -euo pipefail
+          lean="$W/base/lean"
+          lake="$lean/.lake"
+          manifest="$W/pnp-base.manifest"
+          verifier="$W/base/.github/scripts/base-verify.mjs"
+          cd "$lean"
+          export PATH="$TC_BIN:$PATH" PEQUALNP_REAL_LAKE="$TC_BIN/lake"
+          export PEQUALNP_HOME="$RUNNER_TEMP/prepare-base-queue" LAKE_ARTIFACT_CACHE=false GIT_TERMINAL_PROMPT=0
+          "$TC_BIN/lake" exe cache get
+          ../tools/bin/lake build checklemma +Mathlib +PEqualNP.Defs
+          [[ ! -e PEqualNP/Outside && ! -L PEqualNP/Outside ]] || exit 1
+          [[ ! -e .lake/check.lock && ! -L .lake/check.lock ]] || exit 1
+          git -C "$W/base" diff --exit-code HEAD --
+          printf '%s  %s\n' "$BASE_VERIFY_SHA256" "$verifier" | sha256sum -c -
+          node "$verifier" project-only "$lean"
+          "$TC_BIN/lake" build --no-build checklemma +Mathlib +PEqualNP.Defs
+          chmod -R a+rX,go-w "$ELAN_HOME" "$lake"
+          node "$verifier" manifest "$BASE_KEY" "$manifest" "$ELAN_HOME" "$lake"
+          node "$verifier" verify "$BASE_KEY" "$manifest" "$ELAN_HOME" "$lake"
+          pin=$(sha256sum "$manifest" | cut -d ' ' -f 1)
+          [[ "$pin" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          raw_bytes=$(du -sb "$ELAN_HOME" "$lake" "$manifest" | awk '{ sum += $1 } END { printf "%.0f", sum }')
+          entries=$(wc -l < "$manifest")
+          (( raw_bytes > 0 && raw_bytes <= 12000000000 && entries > 1 && entries <= 180000 )) || exit 1
+          packed_bytes=$(tar -C "$W" -cf - elan base/lean/.lake pnp-base.manifest | zstd -q -1 -T0 -c | wc -c)
+          (( packed_bytes > 0 && packed_bytes <= 3600000000 )) || exit 1
+          printf 'manifest_sha256=%s\nraw_bytes=%s\npacked_probe_bytes=%s\n' \
+            "$pin" "$raw_bytes" "$packed_bytes" >> "$GITHUB_OUTPUT"
+
+      - name: Save the sealed production base
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          key: ${{ steps.basekey.outputs.cache_key }}
+          path: |
+            /opt/pnp/elan
+            /opt/pnp/base/lean/.lake
+            /opt/pnp/pnp-base.manifest
+
+      - name: Record the sealed build for independent cache readback
+        env:
+          UPSTREAM: ${{ inputs.upstream }}
+          BASE_KEY: ${{ steps.basekey.outputs.base_key }}
+          CACHE_KEY: ${{ steps.basekey.outputs.cache_key }}
+          MANIFEST_SHA256: ${{ steps.seal.outputs.manifest_sha256 }}
+          RAW_BYTES: ${{ steps.seal.outputs.raw_bytes }}
+          PACKED_PROBE_BYTES: ${{ steps.seal.outputs.packed_probe_bytes }}
+        run: |
+          set -euo pipefail
+          printf 'PNP_PROD_SEED base_key=%s cache_key=%s manifest_sha256=%s upstream=%s raw_bytes=%s packed_probe_bytes=%s run_id=%s run_attempt=%s workflow_head=%s\n' \
+            "$BASE_KEY" "$CACHE_KEY" "$MANIFEST_SHA256" "$UPSTREAM" "$RAW_BYTES" "$PACKED_PROBE_BYTES" \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA"
