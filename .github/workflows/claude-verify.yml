@@ -3,24 +3,165 @@ on:
   push:
     branches: [claude-p3-verify-1, 'co-verify-**']
 permissions: {}
+env:
+  W: /opt/pnp
+  ELAN_VERSION: v4.4.0
+  ELAN_SHA256: 0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2
+  PNP_BASE_VERIFIER_SHA256: 7fdeb2235735d6f9e029bae0d82ef8611905dc6e6159d791ec92186db9d89b45
+  # Set all three from the approved, successful fork main seed run before final freeze.
+  # All empty means cold only. The workflow consumes seeds; it never writes caches.
+  PNP_PROD_BASE_KEY: 'pnp-base-v1-2b115d533b39cc1aa042b0a2684b33bc2281bc4712f93455b87be5df846914b5'
+  PNP_PROD_MANIFEST_SHA256: '43aa75bee44859c74f74097f7dbeca236ed3e94e707d833ff2b830f1811823d7'
+  PNP_PROD_SEED_RUN_ID: '47347392288'
 jobs:
   lean:
     if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
     runs-on: ubuntu-24.04
     timeout-minutes: 65
+    defaults:
+      run:
+        working-directory: /opt/pnp
     steps:
       - name: Fetch candidate and pinned upstream
+        working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
+          [[ ! -e "$W" && ! -L "$W" ]]
+          sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0755 "$W"
+          cd "$W"
           git init -q source
           git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git -C source checkout -q --detach FETCH_HEAD
           base=$(jq -er '.base | select(test("^[0-9a-f]{40}$"))' source/research/verification.json)
-          git init -q project
-          git -C project sparse-checkout set --no-cone '/*'
-          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$base"
-          git -C project checkout -q --detach FETCH_HEAD
-          test "$(git -C project rev-parse HEAD)" = "$base"
+          git init -q base
+          # Keep the full commit tree. The original materialise guard fetches listed Outside dependencies.
+          git -C base remote add origin https://github.com/open-goat/pequalnp-proofs.git
+          git -C base sparse-checkout set --no-cone '/*' '!/lean/PEqualNP/Outside/'
+          GIT_TERMINAL_PROMPT=0 git -C base fetch -q --depth=1 --no-tags --filter=blob:none origin "$base"
+          git -C base checkout -q --detach FETCH_HEAD
+          test "$(git -C base rev-parse HEAD)" = "$base"
+          test ! -e base/lean/PEqualNP/Outside
+      - name: Match trusted seed and secure recovery references
+        id: cache_key
+        run: |
+          set -euo pipefail
+          elan="$W/elan"
+          lake="$W/base/lean/.lake"
+          manifest="$W/pnp-base.manifest"
+          roots=("$elan" "$lake" "$manifest")
+          for path in "${roots[@]}"; do
+            [[ ! -e "$path" && ! -L "$path" ]]
+          done
+          if [[ -z "$PNP_PROD_BASE_KEY" && -z "$PNP_PROD_MANIFEST_SHA256" && -z "$PNP_PROD_SEED_RUN_ID" ]]; then
+            echo 'PNP CACHE route=cold reason=no-approved-seed'
+            exit 0
+          fi
+          [[ "$PNP_PROD_BASE_KEY" =~ ^pnp-base-v1-[0-9a-f]{64}$ &&
+             "$PNP_PROD_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ &&
+             "$PNP_PROD_SEED_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          verifier="$W/base/.github/scripts/base-verify.mjs"
+          if [[ "$(sha256sum -- "$verifier" | cut -d ' ' -f 1)" != "$PNP_BASE_VERIFIER_SHA256" ]]; then
+            echo 'PNP CACHE route=cold reason=upstream-verifier-changed'
+            exit 0
+          fi
+          scratch=$(mktemp -d "$RUNNER_TEMP/pnp-reference.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          node "$verifier" key "$W/base" > "$scratch/key-material"
+          key=$(tail -n 1 "$scratch/key-material")
+          [[ "$key" =~ ^pnp-base-v1-[0-9a-f]{64}$ ]]
+          if [[ "$key" != "$PNP_PROD_BASE_KEY" ]]; then
+            echo 'PNP CACHE route=cold reason=base-key-changed'
+            exit 0
+          fi
+
+          ref=/opt/pnp-cache-ref
+          [[ ! -e "$ref" && ! -L "$ref" ]]
+          sudo install -d -o root -g root -m 0755 "$ref"
+          sudo install -o root -g root -m 0555 "$(readlink -f "$(command -v node)")" "$ref/node"
+          sudo install -o root -g root -m 0555 /bin/bash "$ref/bash"
+          sudo install -o root -g root -m 0444 "$verifier" "$ref/base-verify.mjs"
+          "$ref/node" "$ref/base-verify.mjs" snapshot "$scratch/before-work" "$W" "${roots[@]}"
+          "$ref/node" "$ref/base-verify.mjs" snapshot "$scratch/before-workspace" "$GITHUB_WORKSPACE"
+          printf '%s\n' "$key" > "$scratch/key"
+          printf '%s\n' "$PNP_PROD_MANIFEST_SHA256" > "$scratch/pin"
+          printf '%s\n' "$PNP_PROD_SEED_RUN_ID" > "$scratch/seed-run"
+          for file in before-work before-workspace key pin seed-run; do
+            sudo install -o root -g root -m 0444 "$scratch/$file" "$ref/$file"
+          done
+          (cd "$ref" && sha256sum bash node base-verify.mjs before-work before-workspace key pin seed-run) > "$scratch/references.sha256"
+          sudo install -o root -g root -m 0444 "$scratch/references.sha256" "$ref/references.sha256"
+          [[ "$(stat -c '%u %a' "$ref")" == "0 755" && ! -w "$ref" ]]
+          for file in bash node base-verify.mjs before-work before-workspace key pin seed-run references.sha256; do
+            [[ ! -w "$ref/$file" ]]
+          done
+          printf 'enabled=true\nkey=pnp-prod-%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - name: Restore approved prepared base by exact key
+        id: cache_restore
+        if: steps.cache_key.outputs.enabled == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          key: ${{ steps.cache_key.outputs.key }}
+          path: |
+            /opt/pnp/elan
+            /opt/pnp/base/lean/.lake
+            /opt/pnp/pnp-base.manifest
+      - name: Verify prepared base or select cold startup
+        id: cache_verify
+        if: steps.cache_key.outputs.enabled == 'true'
+        shell: /opt/pnp-cache-ref/bash --noprofile --norc -e -o pipefail {0}
+        env:
+          CACHE_HIT: ${{ steps.cache_restore.outcome == 'success' && steps.cache_restore.outputs.cache-hit == 'true' }}
+        run: |
+          set -euo pipefail
+          ref=/opt/pnp-cache-ref
+          fault() { echo "PNP CACHE FAULT: $*" >&2; exit 1; }
+          [[ "$(stat -c '%u %a' "$ref")" == "0 755" ]] &&
+            (cd "$ref" && sha256sum -c --quiet --strict references.sha256) ||
+            fault 'trusted references changed'
+          elan="$W/elan"
+          lean="$W/base/lean"
+          lake="$lean/.lake"
+          manifest="$W/pnp-base.manifest"
+          roots=("$elan" "$lake" "$manifest")
+          scratch=$(mktemp -d "$RUNNER_TEMP/pnp-restored.XXXXXXXX")
+          trap 'rm -rf -- "$scratch"' EXIT
+          "$ref/node" "$ref/base-verify.mjs" snapshot "$scratch/work" "$W" "${roots[@]}" &&
+            "$ref/node" "$ref/base-verify.mjs" snapshot "$scratch/workspace" "$GITHUB_WORKSPACE" &&
+            cmp -s "$ref/before-work" "$scratch/work" &&
+            cmp -s "$ref/before-workspace" "$scratch/workspace" ||
+            fault 'restore changed files outside the three allowed roots'
+
+          key=$(cat "$ref/key")
+          pin=$(cat "$ref/pin")
+          reason=no-exact-hit
+          if [[ "$CACHE_HIT" == true ]]; then
+            reason=invalid-base
+            if [[ -f "$manifest" && ! -L "$manifest" && "$(stat -c %s "$manifest")" -le 67108864 ]] &&
+              [[ "$(sha256sum -- "$manifest" | cut -d ' ' -f 1)" == "$pin" ]] &&
+              "$ref/node" "$ref/base-verify.mjs" verify "$key" "$manifest" "$elan" "$lake" &&
+              "$ref/node" "$ref/base-verify.mjs" project-only "$lean" &&
+              [[ ! -e "$lake/check.lock" && ! -L "$lake/check.lock" ]] &&
+              lake_path=$(cd "$lean" && ELAN_HOME="$elan" "$elan/bin/elan" which lake) &&
+              lake_path=$(readlink -f -- "$lake_path") &&
+              [[ "$lake_path" == "$elan"/toolchains/*/bin/lake && -x "$lake_path" && -x "${lake_path%/lake}/lean" ]] &&
+              (cd "$lean" &&
+                ELAN_HOME="$elan" PATH="${lake_path%/lake}:$PATH" LAKE_ARTIFACT_CACHE=false GIT_TERMINAL_PROMPT=0 \
+                  timeout 45 "$lake_path" build --no-build checklemma +Mathlib +PEqualNP.Defs); then
+              rm -f -- "$manifest"
+              [[ ! -e "$manifest" && ! -L "$manifest" ]] || fault 'cannot remove verified cache manifest'
+              printf 'ready=true\ntoolchain_bin=%s\n' "${lake_path%/lake}" >> "$GITHUB_OUTPUT"
+              printf 'PNP CACHE route=warm key=pnp-prod-%s seed_run=%s\n' "$key" "$(cat "$ref/seed-run")"
+              exit 0
+            fi
+          fi
+
+          rm -rf -- "${roots[@]}" || fault 'cannot clean cache roots'
+          for path in "${roots[@]}"; do
+            [[ ! -e "$path" && ! -L "$path" ]] || fault "cache root remains after cleanup: $path"
+          done
+          printf 'ready=false\n' >> "$GITHUB_OUTPUT"
+          printf 'PNP CACHE route=cold reason=%s\n' "$reason"
       - name: Run original source format guards
         run: |
           set -euo pipefail
@@ -30,11 +171,11 @@ jobs:
           kind=$(jq -er '.kind | select(. == "check" or . == "refute")' "$meta")
           file=$(jq -er '.file | select(test("^lean/PEqualNP/Outside/[LV]_[A-Za-z0-9_]+\\.lean$"))' "$meta")
           candidate="source/research/$(basename "$file")"
-          script=project/.github/scripts/outside-guard.mjs
-          base_verify=project/.github/scripts/base-verify.mjs
+          script=base/.github/scripts/outside-guard.mjs
+          base_verify=base/.github/scripts/base-verify.mjs
           digest() { sha256sum "$1" | cut -d ' ' -f 1; }
           test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
-          test "$(digest project/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
+          test "$(digest base/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
           test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
           curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
             "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json
@@ -47,16 +188,29 @@ jobs:
           guard gap control/gap.json "$unit" "$file" control "$kind"
           test "$(cat control/gap.kind)" = "$kind"
           test "$(cat control/checker.kind)" = "$kind"
-          test "$(node "$base_verify" on-tree project "$file")" = absent
+          test "$(node "$base_verify" on-tree base "$file")" = absent
           guard imports "$candidate" control/imports.json "$file" "$kind"
-          node "$base_verify" materialise project listed control/imports.json
-          guard closure project control/imports.json "$file" control "$kind"
+          node "$base_verify" materialise base listed control/imports.json
+          guard closure base control/imports.json "$file" control "$kind"
           test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
           test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
-          test ! -e "project/$file"
-          cp "$candidate" "project/$file"
+          test ! -e "base/$file"
+          test ! -L "base/$file"
+          module="${file#lean/}"
+          for extension in olean ilean; do
+            output="base/lean/.lake/build/lib/lean/${module%.lean}.$extension"
+            test ! -e "$output" && test ! -L "$output"
+          done
+          mkdir -p "$(dirname "base/$file")"
+          cp "$candidate" "base/$file"
+          # Like upstream, close the partial clone's fetch path before any supplied Lean code runs.
+          git -C base remote remove origin
+          git -C base config --unset extensions.partialclone || true
+          test -z "$(git -C base remote)"
+          test -z "$(git -C base config --get extensions.partialclone || true)"
       - name: Install pinned Lean
-        working-directory: project/lean
+        if: steps.cache_verify.outputs.ready != 'true'
+        working-directory: /opt/pnp/base/lean
         run: |
           set -euo pipefail
           curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
@@ -66,11 +220,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
       - name: Restore pinned Mathlib
-        working-directory: project/lean
+        if: steps.cache_verify.outputs.ready != 'true'
+        working-directory: /opt/pnp/base/lean
         timeout-minutes: 15
         run: lake exe cache get
       - name: Run original exact-statement checker
-        working-directory: project
+        working-directory: /opt/pnp/base
+        env:
+          PREPARED_TOOLCHAIN: ${{ steps.cache_verify.outputs.toolchain_bin }}
         run: |
           set -euo pipefail
           meta=../source/research/verification.json
@@ -79,9 +236,15 @@ jobs:
           outside=$(wc -l < ../control/outside-imports.txt)
           minutes=$((20 + 4 * outside))
           if (( minutes > 45 )); then minutes=45; fi
+          toolchain=()
+          if [[ -n "$PREPARED_TOOLCHAIN" ]]; then
+            [[ "$PREPARED_TOOLCHAIN" == "$W"/elan/toolchains/*/bin && -x "$PREPARED_TOOLCHAIN/lake" ]]
+            export PATH="$PREPARED_TOOLCHAIN:$PATH"
+            toolchain=("ELAN_HOME=$W/elan" "PEQUALNP_REAL_LAKE=$PREPARED_TOOLCHAIN/lake")
+          fi
           sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
             --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
-            env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 \
+            env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 "${toolchain[@]}" \
             timeout -k 30 "$((60 * minutes + 60))" node tools/check-lean.mjs "$file" ../control/statement.txt "$kind" \
             | tee ../control/checker.out
       - name: Publish preflight receipt
@@ -90,9 +253,9 @@ jobs:
           meta=source/research/verification.json
           file=$(jq -er .file "$meta")
           digest() { sha256sum "$1" | cut -d ' ' -f 1; }
-          cmp "source/research/$(basename "$file")" "project/$file"
-          test "$(digest "project/$file")" = "$(jq -r .sha256 "$meta")"
+          cmp "source/research/$(basename "$file")" "base/$file"
+          test "$(digest "base/$file")" = "$(jq -r .sha256 "$meta")"
           test "$(digest control/statement.txt)" = "$(jq -r .statement_sha256 "$meta")"
           test "$(digest control/imports.json)" = "$(jq -r .imports_sha256 "$meta")"
-          git -C project diff --exit-code HEAD --
+          git -C base diff --exit-code HEAD --
           python3 -I source/research/outside-proof.py publish-result "$meta" control/checker.out control/outside-imports.txt
