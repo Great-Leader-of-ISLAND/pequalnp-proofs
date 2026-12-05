@@ -23,15 +23,22 @@ WORKFLOW = '.github/workflows/claude-verify.yml'
 TEMPLATE = Path(__file__).resolve().parents[2] / 'claude-phase3-20261127' / 'verify-repo-template' / WORKFLOW
 AUTHORITY = '.github/workflows/authoritative.yml'
 # Reaudit its required calls and the shared workflow before accepting a new upstream revision.
-REVIEWED_AUTHORITY_SHA256 = '489d74eb4b9da56eb139d5c3881cb0e122ffd5c351f9911be1d5ff7619b310df'
+REVIEWED_AUTHORITY_SHA256 = 'da2c603acfcda40d997ecc0664ef65be9380b2243ebf6a9629932d44e6d0ad01'
+GUARD = '.github/scripts/outside-guard.mjs'
+REVIEWED_GUARD_SHA256 = '9066e1d016e1e3e8b5a380172780b66293cbc4f6ed791dd825878a32ce551f99'
+CHECKER = 'tools/check-lean.mjs'
+REVIEWED_CHECKER_SHA256 = '353334396ecc2c5ca2dca07f00d26b771834c2a686490dbe87b55072f5c02b1d'
+STANDARD_MAX_BYTES = 524288
+CERTIFICATE_MAX_BYTES = 16777216
+SIZE_LIMITS = (STANDARD_MAX_BYTES, CERTIFICATE_MAX_BYTES)
 RECEIPT_MARKER = 'PNP_PREFLIGHT_RECEIPT '
 
 
-def fetch(url):
+def fetch(url, max_bytes=1_000_000):
     return subprocess.check_output([
         'curl', '-fsS', '--proto', '=https', '--max-redirs', '0', '--max-time', '12',
         '--retry', '2', '--retry-delay', '3', '--retry-max-time', '20',
-        '--max-filesize', '1000000', url,
+        '--max-filesize', str(max_bytes), url,
     ], timeout=35)
 
 
@@ -85,6 +92,39 @@ def raw_file(repo, commit, path):
         raise SystemExit('GitHub returned invalid encoding for the trusted file.') from None
     if len(content) != entry['size'] or git_blob_sha(content) != entry.get('sha'):
         raise SystemExit('GitHub content does not match the trusted file blob.')
+    return content
+
+
+def proof_content(path):
+    with path.open('rb') as file:
+        content = file.read(CERTIFICATE_MAX_BYTES + 1)
+    if len(content) > CERTIFICATE_MAX_BYTES:
+        raise SystemExit('The proof exceeds the maximum 16 MiB ceiling.')
+    return content
+
+
+def remote_proof(head, filename, expected_size):
+    path = 'research/' + Path(filename).name
+    if expected_size <= STANDARD_MAX_BYTES:
+        return raw_file(FORK, head, path)
+    # Large certificate-route proof content is outside the base64 contents
+    # endpoint's normal size range. Bind bounded raw bytes to the immutable tree.
+    def tree_entry(oid, name, mode, kind):
+        tree = gh_json(f'repos/{FORK}/git/trees/{oid}')
+        matches = [item for item in tree['tree'] if item.get('path') == name]
+        if (tree.get('truncated') is not False or len(matches) != 1
+                or (matches[0].get('mode'), matches[0].get('type')) != (mode, kind)
+                or not re.fullmatch(r'[0-9a-f]{40}', matches[0].get('sha', ''))):
+            raise SystemExit('The immutable fork tree does not bind the expected proof file.')
+        return matches[0]
+
+    research = tree_entry(head, 'research', '040000', 'tree')
+    entry = tree_entry(research['sha'], Path(filename).name, '100644', 'blob')
+    if entry.get('size') != expected_size or expected_size > CERTIFICATE_MAX_BYTES:
+        raise SystemExit('The fork tree does not bind the expected proof size.')
+    content = fetch(f'https://raw.githubusercontent.com/{FORK}/{head}/{path}', expected_size)
+    if len(content) != expected_size or git_blob_sha(content) != entry['sha']:
+        raise SystemExit('The fork raw proof does not match the immutable proof blob.')
     return content
 
 
@@ -164,9 +204,11 @@ def checker_manifest(output, module, kind, digest):
 
 def bind_evidence(live, observed):
     for key in ('gap', 'file', 'kind', 'sha256', 'authority_sha256', 'guard_sha256',
-                'statement_sha256', 'imports_sha256'):
+                'statement_sha256', 'imports_sha256', 'checker_sha256', 'max_bytes'):
         if key not in live or live[key] != observed.get(key):
             raise SystemExit(f'The verification belongs to different input: {key}.')
+    if type(observed['max_bytes']) is not int or observed['max_bytes'] not in SIZE_LIMITS:
+        raise SystemExit('The verification has an invalid max_bytes value.')
     if observed.get('guards') != ['gap', 'imports', 'closure']:
         raise SystemExit('Full upstream source-format checks are missing from the verifier receipt.')
     if not isinstance(observed.get('outside_imports'), list):
@@ -207,10 +249,11 @@ def read_run_receipt(run_id, filename, file):
     head = run['head_sha']
     if not re.fullmatch(r'[0-9a-f]{40}', head):
         raise SystemExit('The verification run has no immutable head.')
+    content = proof_content(file)
     workflow, driver, proof, metadata_json, output = independent_reads(
         partial(raw_file, FORK, head, WORKFLOW),
         partial(raw_file, FORK, head, 'research/outside-proof.py'),
-        partial(raw_file, FORK, head, 'research/' + Path(filename).name),
+        partial(remote_proof, head, filename, len(content)),
         partial(raw_file, FORK, head, 'research/verification.json'),
         partial(subprocess.check_output, ['gh', 'run', 'view', run_id, '-R', FORK, '--log'], text=True, timeout=30),
     )
@@ -218,7 +261,7 @@ def read_run_receipt(run_id, filename, file):
         raise SystemExit(f'The verification run did not use the current shared verifier: {WORKFLOW}.')
     if driver != Path(__file__).read_bytes():
         raise SystemExit('The verification run did not use the current shared verifier: research/outside-proof.py.')
-    if proof != file.read_bytes():
+    if proof != content or proof_content(file) != content:
         raise SystemExit('The fork run did not validate these exact source bytes.')
     metadata = json.loads(metadata_json)
     prefix = re.compile(r'^lean\tPublish preflight receipt\t[^\t ]+ ' + re.escape(RECEIPT_MARKER))
@@ -227,6 +270,8 @@ def read_run_receipt(run_id, filename, file):
         raise SystemExit('The successful fork run has no unique completed preflight receipt.')
     observed = json.loads(lines[0])
     bind_evidence(metadata, observed)
+    if len(content) > observed['max_bytes']:
+        raise SystemExit('The proof exceeds the verified row size limit.')
     if metadata.get('base') != observed.get('base') or not re.fullmatch(r'[0-9a-f]{40}', observed.get('base', '')):
         raise SystemExit('The fork run did not validate the recorded upstream commit.')
     return observed
@@ -259,14 +304,19 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             raise SystemExit(f'Could not read the official desk row for {unit}; preflight stopped.') from None
 
-    reads = [partial(raw_file, REPO, upstream, '.github/scripts/outside-guard.mjs'), read_row]
+    content = proof_content(proof)
+    reads = [partial(raw_file, REPO, upstream, GUARD), partial(raw_file, REPO, upstream, CHECKER), read_row]
     if pr_head:
         if not re.fullmatch(r'[0-9a-f]{40}', pr_head):
             raise SystemExit('Use the full immutable prospective head.')
         reads.extend([partial(gh_compare_json, compare_endpoint(upstream, pr_head)),
                       partial(gh_json, 'user')])
-    guard, row, *prospective = independent_reads(*reads)
-    content = proof.read_bytes()
+    guard, checker, row, *prospective = independent_reads(*reads)
+    guard_sha, checker_sha = sha256(guard), sha256(checker)
+    if guard_sha != REVIEWED_GUARD_SHA256:
+        raise SystemExit(f'Upstream outside-guard.mjs changed at {upstream}; preflight stopped.')
+    if checker_sha != REVIEWED_CHECKER_SHA256:
+        raise SystemExit(f'Upstream check-lean.mjs changed at {upstream}; preflight stopped.')
     with TemporaryDirectory(prefix='pnp-outside-preflight-') as work:
         directory = Path(work)
         script = directory / 'outside-guard.mjs'
@@ -292,20 +342,29 @@ def preflight(unit, filename, proof, upstream, requested_kind, pr_head=None):
         checker_kind = directory / 'checker.kind'
         if not checker_kind.is_file() or checker_kind.read_text().strip() != kind:
             raise SystemExit('Official guard checker.kind is missing or differs from the requested ordinary proof kind.')
+        limit = (directory / 'gap.maxbytes').read_bytes()
+        if limit not in (b'524288\n', b'16777216\n'):
+            raise SystemExit('The official guard returned an unrecognized row size limit.')
+        max_bytes = int(limit)
+        if len(content) > max_bytes:
+            raise SystemExit(f'The proof exceeds the official row limit of {max_bytes} bytes.')
         run_guard(script, 'imports', frozen, directory / 'imports.json', filename, kind)
         statement_sha = sha256((directory / 'statement.txt').read_bytes())
         imports_sha = sha256((directory / 'imports.json').read_bytes())
-    if proof.read_bytes() != content:
+    if proof_content(proof) != content:
         raise SystemExit('Proof changed during the preflight.')
     return {'gap': unit, 'kind': kind, 'base': upstream, 'file': filename,
             'sha256': sha256(content), 'authority_sha256': authority_sha,
-            'guard_sha256': sha256(guard),
+            'guard_sha256': guard_sha, 'checker_sha256': checker_sha, 'max_bytes': max_bytes,
             'statement_sha256': statement_sha, 'imports_sha256': imports_sha,
             **({'prospective_pr': staged} if staged else {})}
 
 
 def publish_result(metadata_file, checker_output, outside_imports):
     metadata = json.loads(metadata_file.read_text())
+    if (type(metadata.get('max_bytes')) is not int or metadata['max_bytes'] not in SIZE_LIMITS
+            or metadata.get('checker_sha256') != REVIEWED_CHECKER_SHA256):
+        raise SystemExit('The completed run has no reviewed checker and official row size binding.')
     module = metadata['file'][len('lean/'):-len('.lean')].replace('/', '.')
     checker_manifest(checker_output.read_text(), module, metadata['kind'], metadata['sha256'])
     result = dict(metadata, guards=['gap', 'imports', 'closure'],
@@ -367,6 +426,10 @@ if __name__ == '__main__':
             partial(preflight, args.unit, filename, args.proof, args.upstream, args.kind, args.pr_head),
             partial(read_run_receipt, args.verify_run, filename, args.proof),
         )
+        if args.kind is None and record['kind'] == 'check' and observed['kind'] == 'refute':
+            # Only a completed, immutable shared verifier receipt may select
+            # the alternate kind. The current official guard must still allow it.
+            record = preflight(args.unit, filename, args.proof, record['base'], 'refute', args.pr_head)
         require_run(args.verify_run, record, observed)
     else:
         record = preflight(args.unit, filename, args.proof, args.upstream, args.kind, args.pr_head)

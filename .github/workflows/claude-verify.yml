@@ -177,6 +177,7 @@ jobs:
           test "$(digest "$candidate")" = "$(jq -r .sha256 "$meta")"
           test "$(digest base/.github/workflows/authoritative.yml)" = "$(jq -r .authority_sha256 "$meta")"
           test "$(digest "$script")" = "$(jq -r .guard_sha256 "$meta")"
+          test "$(digest base/tools/check-lean.mjs)" = "$(jq -er '.checker_sha256 | select(test("^[0-9a-f]{64}$"))' "$meta")"
           curl -fsS --proto '=https' --retry 2 --retry-delay 3 --max-time 15 --max-filesize 1000000 \
             "https://pequalnp-desk.pequalnp.workers.dev/desk/row?gap=$unit" -o control/gap.json
           guard() {
@@ -188,6 +189,15 @@ jobs:
           guard gap control/gap.json "$unit" "$file" control "$kind"
           test "$(cat control/gap.kind)" = "$kind"
           test "$(cat control/checker.kind)" = "$kind"
+          max_bytes=$(cat control/gap.maxbytes)
+          case "$max_bytes" in
+            524288|16777216) ;;
+            *) echo "REFUSED: official guard returned an invalid proof size limit" >&2; exit 1 ;;
+          esac
+          test "$max_bytes" = "$(jq -er '.max_bytes | select(. == 524288 or . == 16777216)' "$meta")"
+          [ "$(wc -c < "$candidate")" -le "$max_bytes" ] || {
+            echo "REFUSED: proof exceeds the official row limit of $max_bytes bytes" >&2; exit 1;
+          }
           test "$(node "$base_verify" on-tree base "$file")" = absent
           guard imports "$candidate" control/imports.json "$file" "$kind"
           node "$base_verify" materialise base listed control/imports.json
