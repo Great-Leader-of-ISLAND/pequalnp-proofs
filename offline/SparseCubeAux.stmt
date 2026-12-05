@@ -1,0 +1,17 @@
+(∀ (x y z : SparseCubeRD.SymmetricShape) (t : ℚ) (a b c : ℝ),
+      x.centered t → y.centered t → z.centered t →
+      0 < x.u → x.u < x.v → 0 < y.u → y.u < y.v → 0 < z.u → z.u < z.v →
+      SparseCubeRD.symmetricSum x y z a b c ≠ 0 →
+      (SparseCubeRD.symmetricSum x y z a b c).rootMultiplicity 1 ≤ 21) ∧
+    (∀ (x y z : SparseCubeRD.SymmetricShape) (t : ℚ) (a b c : ℝ),
+      x.centered t → y.centered t → z.centered t →
+      0 < x.u → x.u < x.v → 0 < y.u → y.u < y.v → 0 < z.u → z.u < z.v →
+      x.radiusSum = y.radiusSum → x.radiusSum = z.radiusSum →
+      SparseCubeRD.symmetricSum x y z a b c ≠ 0 →
+      (SparseCubeRD.symmetricSum x y z a b c).rootMultiplicity 1 ≤ 17) ∧
+    ((∀ n : Fin 17, SparseCubeRD.publicWitnessJet n = 0) ∧
+      SparseCubeRD.publicWitnessJet 17 = -137507252650516686093750000000) ∧
+    ((∀ n : Fin 17, SparseCubeRD.centeredWitnessJet (-11) n = 0) ∧
+      SparseCubeRD.centeredWitnessJet (-11) 17 = -409968) ∧
+    ((∀ n : Fin 9, SparseCubeRD.centeredWitnessJet (-10) n = 0) ∧
+      SparseCubeRD.centeredWitnessJet (-10) 9 = 1)
