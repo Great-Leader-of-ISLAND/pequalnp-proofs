@@ -1,0 +1,55 @@
+name: Isolated sparse cube auxiliary Lean replay
+on:
+  push:
+    branches: [co-gct-aux-retest-20261205-1628]
+permissions:
+  contents: read
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Fetch this commit and the pinned project
+        run: |
+          git init -q self
+          git -C self fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git -C self checkout -q --detach FETCH_HEAD
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git a7f781124146ab5153ccdd366a0f5ffb790f5429
+          git -C project checkout -q --detach FETCH_HEAD
+          sha256sum self/offline/*.lean
+          cp self/offline/*.lean project/lean/PEqualNP/Outside/
+      - name: Install pinned Lean
+        working-directory: project/lean
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo '0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  '"$RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+      - name: Restore the pinned Mathlib
+        working-directory: project/lean
+        timeout-minutes: 15
+        run: lake exe cache get
+      - name: Build the project definitions
+        working-directory: project/lean
+        timeout-minutes: 45
+        run: /usr/bin/time -f 'defs_seconds=%e rss_kib=%M' lake build PEqualNP.Defs
+      - name: Build each file under the official limits, then its exact statement and axioms
+        working-directory: project/lean
+        timeout-minutes: 8
+        run: |
+          for f in ../../self/offline/*.lean; do
+            b=$(basename "$f" .lean); m="PEqualNP.Outside.$b"
+            echo "== $m"
+            if sudo systemd-run --scope --quiet --collect -p MemoryMax=6500M setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups taskset -c 0-1 env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 timeout --kill-after=8s 420 /usr/bin/time -f "RESULT $m module_seconds=%e rss_kib=%M" lake build "$m"; then
+              { printf 'import %s\n' "$m"; printf 'example : '; cat "../../self/offline/$b.stmt"; printf ' := %s\n' "$m"; printf '#print axioms %s\n' "$m"; } > /tmp/Chk.lean
+              if lake env lean /tmp/Chk.lean; then echo "RESULT $m OK"; else echo "RESULT $m STATEMENT_MISMATCH"; exit 1; fi
+            else
+              echo "RESULT $m BUILD_FAILED exit=$?"; exit 1
+            fi
+          done
