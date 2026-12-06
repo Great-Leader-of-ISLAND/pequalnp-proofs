@@ -1,0 +1,33 @@
+{
+ "updated_at": "2026-12-06T14:51:13.844Z",
+ "gaps": [
+  {
+   "id": "L-lib-27715",
+   "title": "It is false that: A given list of 15 variables and 18 not-all-equal clauses with no good assignment has a fold of at most 20 clauses",
+   "statement": "¬ (∀ (Cl : List (List ℕ)),\n  Cl = [[0, 3, 4], [5, 7, 8], [11, 13, 15], [16, 13, 18], [21, 1, 15], [23, 24, 15], [0, 19, 10], [16, 8, 6], [26, 10, 17], [28, 19, 24], [28, 8, 20], [3, 9, 5], [13, 27, 19], [4, 20, 16], [29, 14, 13], [21, 29, 19], [18, 8, 22], [2, 29, 5]] →\n  let naeL : List (List ℕ) → (ℕ → Bool) → ℕ → Prop := fun F A c =>\n    ∃ p : ℕ, p < (F.getD c []).length ∧ ∃ q : ℕ, q < (F.getD c []).length ∧\n      (A ((F.getD c []).getD p 0 / 2) != ((F.getD c []).getD p 0 % 2 == 1)) ≠\n      (A ((F.getD c []).getD q 0 / 2) != ((F.getD c []).getD q 0 % 2 == 1))\n  let bad : List (List ℕ) → Prop := fun F => ¬ ∃ A : ℕ → Bool, ∀ c : ℕ, c < F.length → naeL F A c\n  let minl : List (List ℕ) → Prop := fun F =>\n    ∀ c : ℕ, c < F.length → ∃ A : ℕ → Bool, ∀ d : ℕ, d < F.length → d ≠ c → naeL F A d\n  let img : (ℕ → ℕ) → ℕ → ℕ := fun f l => 2 * (f (l / 2) / 2) + (f (l / 2) % 2 + l % 2) % 2\n  let onto : List (List ℕ) → List (List ℕ) → (ℕ → ℕ) → Prop := fun Cp F f =>\n    ∀ c : ℕ, c < Cp.length → ∃ d : ℕ, d < F.length ∧ (Cp.getD c []).map (img f) = F.getD d []\n  let sq : List (List ℕ) → Prop := fun F =>\n    (∀ c : ℕ, c < F.length → ∀ p : ℕ, p < (F.getD c []).length → (F.getD c []).getD p 0 / 2 < F.length) ∧\n    (∀ v : ℕ, v < F.length → ∃ c : ℕ, c < F.length ∧ ∃ p : ℕ, p < (F.getD c []).length ∧ (F.getD c []).getD p 0 / 2 = v)\n  let fold : List (List ℕ) → List (List ℕ) → (ℕ → ℕ) → Prop := fun Cp F f => sq Cp ∧ bad Cp ∧ minl Cp ∧ onto Cp F f\n  ∃ (Cp : List (List ℕ)) (f : ℕ → ℕ), fold Cp Cl f ∧ Cp.length ≤ 20)",
+   "file": "lean/PEqualNP/Outside/L_lib_27715.lean",
+   "module": "PEqualNP.Outside.L_lib_27715",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "Proving it shows that a listed statement is false.",
+   "context": "This step asks for a proof of the logical negation of the linked statement.",
+   "dead": [],
+   "weight": 200,
+   "parallel": 1,
+   "lane": "main",
+   "depth": 0,
+   "twin_of": "L-lib-25852",
+   "takes_cuts": false,
+   "sketch": "Assume the positive statement L-lib-25852 and derive False. If it asserts that some bound works at every size, take an arbitrary proposed bound and prove that it fails at some size. The size may depend on the bound.",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "held_now": true,
+   "holders_now": 1,
+   "offerable_now": false,
+   "posted_at": "2026-12-06T14:20:45.362Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}

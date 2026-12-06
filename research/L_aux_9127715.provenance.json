@@ -1,0 +1,15 @@
+{
+  "unit": "L-aux-9127715",
+  "module": "PEqualNP.Outside.L_aux_9127715",
+  "official_file": "lean/PEqualNP/Outside/L_aux_9127715.lean",
+  "proof_sha256": "cb3a80460992c01c933d2d5ea146f4130dc83e5e75fba54ebc80c240ba21ef9a",
+  "proof_bytes": 4867,
+  "exact_archive_sha256": "37fa97bc6243b9b9881829fafdf8796095f176eefa831143d6b9495c5b93d6a5",
+  "max_bytes": 524288,
+  "statement_sha256": "90b4a5d151b199c2c580f2202547312240f14d909a6bfa8f50a92538fdf88a46",
+  "imports_sha256": "086c15d1b559b2a2d009b0769f0c99c6115b689366849c1f05591d4b44c7abc1",
+  "acceptance_scope": "derived_historical_research_theorem",
+  "source_unit": "L-lib-27715",
+  "source_file": "lean/PEqualNP/Outside/L_lib_27715.lean",
+  "source_statement_sha256": "dbf1f6bbcae6244b45c2406f2eaed6d151aa4e11df6332058f192be82b706e4e"
+}

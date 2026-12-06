@@ -1,0 +1,144 @@
+name: R11 protocol historical Lean replay
+on:
+  push:
+    branches: [co-verify-r11-archive-protocol-20261206]
+permissions: {}
+jobs:
+  lean:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.event.repository.fork && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      BASE_SHA: '723748097f95c2a20df68e373e11f61eb8d3b71a'
+    steps:
+      - name: Fetch the frozen research inputs and pinned upstream
+        run: |
+          set -euo pipefail
+          git init -q source
+          git -C source fetch -q --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C source checkout -q --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+          git init -q project
+          git -C project fetch -q --depth=1 --no-tags https://github.com/open-goat/pequalnp-proofs.git "$BASE_SHA"
+          git -C project checkout -q --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$BASE_SHA"
+          sha256sum project/.github/scripts/outside-guard.mjs project/tools/check-lean.mjs
+          printf '%s\n' \
+            '9066e1d016e1e3e8b5a380172780b66293cbc4f6ed791dd825878a32ce551f99  project/.github/scripts/outside-guard.mjs' \
+            '353334396ecc2c5ca2dca07f00d26b771834c2a686490dbe87b55072f5c02b1d  project/tools/check-lean.mjs' \
+            | sha256sum --strict --check
+          cd source/research
+          sha256sum --strict --check SHA256SUMS
+          shopt -s nullglob
+          candidates=(L_*_*.lean)
+          test "${#candidates[@]}" -gt 0
+          test "${#candidates[@]}" -le 6
+          for path in L_*_*; do
+            [[ "$path" =~ ^L_[a-z][a-z0-9]*_[0-9]+\.(lean|stmt|(imports|archive|provenance)\.json)$ ]]
+            test -f "$path" && test ! -L "$path"
+            grep -Fxq "$(sha256sum "$path")" SHA256SUMS
+          done
+      - name: Install the pinned Lean toolchain
+        working-directory: project/lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 -o "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" elan-init
+          "$RUNNER_TEMP/elan-init" -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Restore pinned Mathlib dependencies
+        working-directory: project/lean
+        timeout-minutes: 5
+        run: lake exe cache get
+      - name: Run historical exact-statement checks serially
+        run: |
+          set -euo pipefail
+          printf 'REPLAY_SCOPE historical_replay_only base=%s inputs=%s\n' "$BASE_SHA" "$GITHUB_SHA"
+          mkdir control
+          failed=0
+          for candidate in source/research/L_*_*.lean; do
+            name=$(basename "$candidate" .lean)
+            file="lean/PEqualNP/Outside/$name.lean"
+            unit="${name//_/-}"
+            area="control/$name"
+            stem="${candidate%.lean}"
+            mkdir "$area"
+            set +e
+            (
+              set -euo pipefail
+              printf '\nREPLAY_START %s\n' "$unit"
+              test -s "$stem.stmt"
+              test -s "$stem.imports.json"
+              cp "$stem.stmt" "$area/statement.txt"
+              cp "$stem.imports.json" "$area/imports.json"
+              guard() {
+                local output
+                output=$(node project/.github/scripts/outside-guard.mjs "$@") || {
+                  printf '%s\n' "$output"
+                  return 1
+                }
+                printf '%s\n' "$output"
+                test "$(printf '%s\n' "$output" | tail -n 1)" = "GUARD OK: $1"
+              }
+              test -f "$stem.archive.json"
+              mkdir "$area/archived"
+              if test -f "$stem.provenance.json"; then
+                [[ "$unit" =~ ^L-aux-[0-9]+$ ]]
+                original=$(jq -er .source_unit "$stem.provenance.json")
+                [[ "$original" =~ ^L-[a-z][a-z0-9]*-[0-9]+$ ]]
+                [[ "$original" != L-aux-* ]]
+                original_file="lean/PEqualNP/Outside/${original//-/_}.lean"
+                guard gap "$stem.archive.json" "$original" "$original_file" "$area/archived" check
+                jq -e --arg unit "$unit" --arg archive "$(sha256sum "$stem.archive.json" | cut -d' ' -f1)" \
+                  --arg original_stmt "$(sha256sum "$area/archived/statement.txt" | cut -d' ' -f1)" \
+                  --arg aux_stmt "$(sha256sum "$area/statement.txt" | cut -d' ' -f1)" \
+                  --arg proof "$(sha256sum "$candidate" | cut -d' ' -f1)" \
+                  --arg imports "$(sha256sum "$area/imports.json" | cut -d' ' -f1)" \
+                  '.unit==$unit and .exact_archive_sha256==$archive and
+                   .source_statement_sha256==$original_stmt and .statement_sha256==$aux_stmt and
+                   .proof_sha256==$proof and .imports_sha256==$imports and
+                   .acceptance_scope=="derived_historical_research_theorem"' "$stem.provenance.json" >/dev/null
+                printf 'REPLAY_SOURCE %s derived_historical_research_theorem source=%s\n' "$unit" "$original"
+              else
+                [[ "$unit" != L-aux-* ]]
+                guard gap "$stem.archive.json" "$unit" "$file" "$area/archived" check
+                cmp "$area/statement.txt" "$area/archived/statement.txt"
+              fi
+              test "$(cat "$area/archived/checker.kind")" = check
+              cmp "$area/imports.json" "$area/archived/imports.json"
+              guard imports "$candidate" "$area/imports.json" "$file" check
+              guard closure project "$area/imports.json" "$file" "$area" check
+              judged="project/$file"
+              test ! -e "$judged"
+              test ! -L "$judged"
+              trap 'rm -f -- "$judged"' EXIT
+              cp "$candidate" "$judged"
+              sha256sum "$candidate" "$area/statement.txt" "$area/imports.json"
+              (
+                cd project
+                sudo systemd-run --scope --quiet --collect -p MemoryMax=12700M setpriv \
+                  --reuid="$(id -u)" --regid="$(id -g)" --clear-groups \
+                  env HOME="$HOME" PATH="$PATH" LEAN_NUM_THREADS=3 \
+                  timeout --kill-after=15s 120s /usr/bin/time \
+                  -f "REPLAY_TIMING $unit elapsed_seconds=%e peak_rss_kib=%M" \
+                  node tools/check-lean.mjs "$file" "../$area/statement.txt" check
+              ) 2>&1 | tee "$area/checker.log"
+              grep -q '^ACCEPTED (check):' "$area/checker.log"
+              cmp "$candidate" "$judged"
+              cmp "$stem.stmt" "$area/statement.txt"
+              cmp "$stem.imports.json" "$area/imports.json"
+            )
+            outcome=$?
+            set -e
+            if (( outcome == 0 )); then
+              printf 'REPLAY_RESULT %s historical_accepted\n' "$unit"
+            else
+              printf 'REPLAY_RESULT %s failed status=%d\n' "$unit" "$outcome"
+              failed=1
+            fi
+          done
+          git -C project diff --exit-code HEAD --
+          printf 'Historical replay only. No production receipt.\n'
+          exit "$failed"
