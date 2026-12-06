@@ -1,0 +1,18 @@
+{
+  "archive_sha256": "fa31845313c70a58acff9ebf8cdab31be1568a18553b90109c389e16e05ea181",
+  "authority_sha256": "df375559289cdddaf22733ee8bd3c683fa37b182e2552c630943453d822818c3",
+  "base": "bc7bca12f499a5fb7f1c9175fe09fccc8d359a19",
+  "candidate_driver_sha256": "35f108f8d1d4dbf8a153378e3d9429faa446c0dc0bc9513122313a92c1ad1325",
+  "checker_sha256": "74efd6f93c3dfe7f2476c040b2c7568dce41e4132b0bdb8ac933f1116624f45a",
+  "file": "lean/PEqualNP/Outside/V_meta_94030__k8.lean",
+  "gap": "L-meta-94030",
+  "guard_sha256": "cf1164f0a36957bcfd3a535b8532e5631cb7180013ec5222303f56793d4c388f",
+  "imports_sha256": "d68249a2c34cd97e9819382f8f6fcd49352bf65aa2a350617255f450091fd3a7",
+  "kind": "check",
+  "max_bytes": 16777216,
+  "mode": "value",
+  "production_eligibility": false,
+  "sha256": "7f365fc0bf897b5807faf431460f1f864048b76fe8724dd6870792f9dd7d1e9e",
+  "statement_sha256": "7ead90d9650caa0b5e13022d04d27c577feb2e26e7b360377d972960dd52b55b",
+  "verification_scope": "historical_replay_only"
+}
