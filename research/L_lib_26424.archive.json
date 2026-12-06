@@ -1,0 +1,38 @@
+{
+ "updated_at": "2026-12-06T13:20:42.131Z",
+ "gaps": [
+  {
+   "id": "L-lib-26424",
+   "title": "A given directed graph on 8 vertices and 17 arcs: some two endless walks from vertices 0 and 3 avoid each other",
+   "statement": "let N : List (List ℕ) := [[1, 5, 6], [2, 5], [4, 6], [1, 2], [0, 7], [3, 6], [3, 7], [0, 3]]\n∃ p q : ℕ → ℕ, p 0 = 0 ∧ q 0 = 3 ∧\n      (∀ i : ℕ, (p (i + 1) ∈ N.getD (p i) [] ∧ q (i + 1) ∈ N.getD (q i) [])) ∧\n      (∀ i j : ℕ, p i ≠ q j)",
+   "file": "lean/PEqualNP/Outside/L_lib_26424.lean",
+   "module": "PEqualNP.Outside.L_lib_26424",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "Ground truth for the two-walker test bench: given directed graphs in which two endless walks from two given starts avoid each other, most in one way only. A candidate rule must say yes on each; about half of the rows are one arc away from a graph where the answer is no.",
+   "context": "Hand-in: the two walks as explicit functions that repeat from some step on. One pair that works: p goes round 0, 6, 7 for ever; q goes round 3, 1, 5 for ever. See that each arc used is in N and that the vertex sets {0,6,7} and {1,3,5} share nothing. Without the arc from 0 to 6 our routines find no split, so one of the two walks uses that arc. Our search finds no other pair of shapes (a lead-in path and a loop for each start) in this graph. SCRIPT, read by nobody.",
+   "dead": [],
+   "weight": 40,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "takes_cuts": false,
+   "atlas": {
+    "object": "walk2-nm-pgrid-2x3-d0-u3-v3",
+    "model": "walk2",
+    "half": "upper",
+    "value": 8
+   },
+   "sketch": "Hand-in: the two walks as explicit functions that repeat from some step on. One pair that works: p goes round 0, 6, 7 for ever; q goes round 3, 1, 5 for ever. See that each arc used is in N and that the vertex sets {0,6,7} and {1,3,5} share nothing. Without the arc from 0 to 6 our routines find no split, so one of the two walks uses that arc. Our search finds no other pair of shapes (a lead-in path and a loop for each start) in this graph. Unread script evidence.",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "level": "solid",
+   "held_now": false,
+   "holders_now": 0,
+   "offerable_now": true
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
