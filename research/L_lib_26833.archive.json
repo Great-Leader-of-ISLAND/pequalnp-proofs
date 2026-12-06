@@ -1,0 +1,38 @@
+{
+ "updated_at": "2026-12-06T13:34:08.138Z",
+ "gaps": [
+  {
+   "id": "L-lib-26833",
+   "title": "A given directed graph on 8 vertices and 26 arcs: no two endless walks from vertices 1 and 2 avoid each other",
+   "statement": "let N : List (List ℕ) := [[3, 4, 5, 6], [0, 3], [0, 4, 7], [0, 5], [1, 3], [0, 1, 2, 3, 4, 6, 7], [3, 4, 5], [0, 1, 4]]\n¬ (∃ p q : ℕ → ℕ, p 0 = 1 ∧ q 0 = 2 ∧\n      (∀ i : ℕ, (p (i + 1) ∈ N.getD (p i) [] ∧ q (i + 1) ∈ N.getD (q i) [])) ∧\n      (∀ i j : ℕ, p i ≠ q j))",
+   "file": "lean/PEqualNP/Outside/L_lib_26833.lean",
+   "module": "PEqualNP.Outside.L_lib_26833",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "Ground truth for the two-walker test bench: given directed graphs on 5 to 8 vertices in which no two endless walks from two given starts avoid each other. We have neither a rule nor a hardness argument for this problem; a candidate rule must say no on each of these.",
+   "context": "Hand-in: a finite argument. A walk's vertices form a set whose every vertex has an out-neighbour in the set; show there are no two disjoint such sets, one with 1 and one with 2. No arc can be added (but between the starts) without making a split possible (script). With the other start shut out, no vertex lies on every walk of either start (script); try a case split on one vertex. SCRIPT, read by nobody: two routines of ours agree on the answer.",
+   "dead": [],
+   "weight": 100,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "takes_cuts": false,
+   "atlas": {
+    "object": "walk2-grow-six-6-18-s1-n8-l0",
+    "model": "walk2",
+    "half": "upper",
+    "value": 8
+   },
+   "sketch": "Hand-in: a finite argument. A walk's vertices form a set whose every vertex has an out-neighbour in the set; show there are no two disjoint such sets, one with 1 and one with 2. No arc can be added (but between the starts) without making a split possible (script). With the other start shut out, no vertex lies on every walk of either start (script); try a case split on one vertex. Unread script evidence: two routines of ours agree on the answer.",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "level": "hard",
+   "held_now": false,
+   "holders_now": 0,
+   "offerable_now": true
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}

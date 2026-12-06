@@ -1,0 +1,37 @@
+{
+ "updated_at": "2026-12-06T14:02:03.133Z",
+ "gaps": [
+  {
+   "id": "L-lib-26781",
+   "title": "A given directed graph on 8 vertices and 23 arcs: no two endless walks from vertices 0 and 7 avoid each other",
+   "statement": "let N : List (List ℕ) := [[1, 2, 4, 6], [2, 3], [1, 3], [1, 2, 4, 5, 7], [1, 7], [0, 1, 2, 3], [4, 7], [1, 2]]\n¬ (∃ p q : ℕ → ℕ, p 0 = 0 ∧ q 0 = 7 ∧\n      (∀ i : ℕ, (p (i + 1) ∈ N.getD (p i) [] ∧ q (i + 1) ∈ N.getD (q i) [])) ∧\n      (∀ i j : ℕ, p i ≠ q j))",
+   "file": "lean/PEqualNP/Outside/L_lib_26781.lean",
+   "module": "PEqualNP.Outside.L_lib_26781",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "Ground truth for the two-walker test bench: given directed graphs on 5 to 8 vertices in which no two endless walks from two given starts avoid each other. We have neither a rule nor a hardness argument for this problem; a candidate rule must say no on each of these.",
+   "context": "Hand-in: a finite argument. A walk's vertices form a set whose every vertex has an out-neighbour in the set; show there are no two disjoint such sets, one with 0 and one with 7. With the other start shut out, no vertex lies on every walk of either start (script); try a case split on one vertex. SCRIPT, read by nobody: two routines of ours agree on the answer.",
+   "dead": [],
+   "weight": 100,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "takes_cuts": false,
+   "atlas": {
+    "object": "walk2-grow-six-5-1-s1-n8-l3",
+    "model": "walk2",
+    "half": "upper",
+    "value": 8
+   },
+   "sketch": "Hand-in: a finite argument. A walk's vertices form a set whose every vertex has an out-neighbour in the set; show there are no two disjoint such sets, one with 0 and one with 7. With the other start shut out, no vertex lies on every walk of either start (script); try a case split on one vertex. Unread script evidence: two routines of ours agree on the answer.",
+   "pr_open": 1,
+   "pr_numbers": [
+    216874
+   ],
+   "level": "hard"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
