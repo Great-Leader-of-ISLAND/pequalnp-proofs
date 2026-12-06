@@ -1,0 +1,36 @@
+{
+ "updated_at": "2026-12-06T20:52:47.956Z",
+ "gaps": [
+  {
+   "id": "L-lib-30357",
+   "title": "A directed graph on 15 vertices, 30 arcs, 15 vertices short of three out-neighbours, 4 and 6 cannot be kept apart: every completion lets them be kept apart",
+   "statement": "let N : List (List ℕ) := [[1, 8], [2, 10], [4, 12], [5, 7], [3, 6], [7, 14], [3, 5], [0, 1], [1, 9], [1, 2], [2, 11], [2, 4], [4, 13], [3, 4], [0, 7]]\n∀ M : List (List ℕ), M.length = 15 →\n  (∀ v : ℕ, v < 15 → (∀ w ∈ N.getD v [], w ∈ M.getD v []) ∧ (∀ w ∈ M.getD v [], w < 15 ∧ w ≠ v) ∧ 3 ≤ (M.getD v []).toFinset.card) →\n  ∃ p q : ℕ → ℕ, p 0 = 4 ∧ q 0 = 6 ∧\n    (∀ i : ℕ, (p (i + 1) ∈ M.getD (p i) [] ∧ q (i + 1) ∈ M.getD (q i) [])) ∧\n    (∀ i j : ℕ, p i ≠ q j)",
+   "file": "lean/PEqualNP/Outside/L_lib_30357.lean",
+   "module": "PEqualNP.Outside.L_lib_30357",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "One piece of the search for a graph, three out-neighbours at every vertex, with two starts that cannot be kept apart: such a graph would answer the open pair; finishing every piece with none would be strong evidence the other way.",
+   "context": "Hand-in: a finite case analysis over the vertices that still need arcs: for each way of completing them, two walks on disjoint vertex sets; or, for the opposite row, one completion M with no such walks, by a finite argument. Our hunt reached this base 9 arcs short of a counterexample and did not finish. N with the arcs 2>1, 3>1, 4>5, 6>4, 12>1, 13>1 added still has no way to keep the two starts apart (script). Unread script evidence.",
+   "dead": [],
+   "weight": 40,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "takes_cuts": false,
+   "atlas": {
+    "object": "huntc-hring-7-2221010-s0-3-13",
+    "model": "walk2hunt",
+    "half": "upper",
+    "value": 15
+   },
+   "sketch": "Hand-in: a finite case analysis over the vertices that still need arcs: for each way of completing them, two walks on disjoint vertex sets; or, for the opposite row, one completion M with no such walks, by a finite argument. Our hunt reached this base 9 arcs short of a counterexample and did not finish. N with the arcs 2>1, 3>1, 4>5, 6>4, 12>1, 13>1 added still has no way to keep the two starts apart (script). Unread script evidence.",
+   "pr_open": 1,
+   "pr_numbers": [
+    221343
+   ]
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}

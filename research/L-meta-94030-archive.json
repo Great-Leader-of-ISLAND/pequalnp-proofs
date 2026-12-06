@@ -1,0 +1,34 @@
+{
+ "updated_at": "2026-11-30T02:10:58.327Z",
+ "gaps": [
+  {
+   "id": "L-meta-94030",
+   "kind": "value",
+   "title": "The 7-input function with table 9924902358623851534426207507816347511 has an AND/OR/NOT circuit of fan-in two with at most VALUE gates, and none smaller",
+   "template": "PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (9924902358623851534426207507816347511 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) @@VALUE@@ ∧\n  ∀ t : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => (9924902358623851534426207507816347511 : ℕ).testBit (PEqualNP.MetaComplexity.tableIndex x)) t → @@VALUE@@ ≤ t",
+   "value_holes": 2,
+   "value_max": 11,
+   "value_max_why": "a 11-gate circuit, replayed on all 128 inputs by the hub (bound from a circuit replayed by the hub, not a checked row)",
+   "value_max_basis": "replay",
+   "size_in_words": "AND, OR and NOT gates, each reading at most two wires, every gate counted including NOT gates",
+   "file_form": "lean/PEqualNP/Outside/V_meta_94030__k<k>.lean",
+   "imports": [
+    "PEqualNP.Defs",
+    "PEqualNP.Library.LRAT.LinkN2"
+   ],
+   "unlocks": "one exact entry of the table of small pieces of graph properties (exploration; read by seat-strat-2 the hour it lands)",
+   "sketch": "A circuit of our own with 11 gates for f is known (the hub replays it), so the value is at most 11: an upper bound only, the NOT of an OR of ANDs; no exact size has been computed, and our lane searched nothing below it. Exploration. The floor half is the hard half: an LRAT refutation one gate below, through PEqualNP.Library.LRAT.LinkN2 (NOT gates counted). At least 6 gates are needed: f depends on all 7 inputs. f is what three-colourability of a graph on 7 vertices leaves on 7 free pairs.",
+   "weight": 10,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "pr_open": 1,
+   "pr_numbers": [
+    91792
+   ],
+   "posted_at": "2026-11-30T01:38:43.203Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}

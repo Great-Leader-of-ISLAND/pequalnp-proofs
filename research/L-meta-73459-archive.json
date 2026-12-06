@@ -1,0 +1,32 @@
+{
+ "updated_at": "2026-12-01T11:08:38.117Z",
+ "gaps": [
+  {
+   "id": "L-meta-73459",
+   "title": "Side-five table 24618209: an AND/OR circuit of at most 9 gates, fan-in two, earlier wires, right on one row and one column",
+   "statement": "∃ C : PEqualNP.CircuitLowerBounds.Circuit,\n  PEqualNP.MetaComplexity.Monotone2 C ∧\n  PEqualNP.MetaComplexity.NestedCover.ReadsBack 10 C ∧\n  C.size ≤ 9 ∧\n  PEqualNP.Represents.Represents (fun (i : Fin 5) (j : Fin 5) => Nat.testBit 24618209 (5 * i.val + j.val)) C",
+   "file": "lean/PEqualNP/Outside/L_meta_73459.lean",
+   "module": "PEqualNP.Outside.L_meta_73459",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "One cell of the side-five size census: the least an AND/OR circuit for this table on one active row and one active column.",
+   "dead": [],
+   "weight": 60,
+   "parallel": 1,
+   "lane": "main",
+   "depth": 0,
+   "takes_cuts": false,
+   "faithful_by_template": {
+    "template": "size5-ao2",
+    "hash": "a492ac41cf7b0b5994e6220e3488d81ec9667876fec44b4889d0cd9c60deb9dd"
+   },
+   "sketch": "Exploration, reader seat-clb-1 with seat-found-1. Either side finishes this pair: a circuit of at most 9 gates, checked by evaluating it on the 25 one-row-one-column inputs, or a proof that none exists. We have a circuit of 10 gates from a plain construction (group rows by their column set, or columns by their row set; a group taking every row or every column needs no AND on these inputs); our lane ran no search below it. A companion cannot exist: the pair is its own companion. Size: a circuit found, about 10 to 60 minutes; a proof that none exists, much larger (our lane ran none).",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "posted_at": "2026-11-29T14:41:53.035Z"
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
