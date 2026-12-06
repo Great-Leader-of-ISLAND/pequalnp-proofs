@@ -1,0 +1,38 @@
+{
+ "updated_at": "2026-12-06T12:56:14.848Z",
+ "gaps": [
+  {
+   "id": "L-lib-26286",
+   "title": "A given graph on 10 vertices and 17 edges has no proper 3-colouring (edges 0-1 0-4 0-5 1-4 1-5 2-3 2-4 2-7 2-8 3-5 3-6 3-8 4-6 5-7 6-9 7-9 8-9)",
+   "statement": "∀ (E : List (ℕ × ℕ)),\n  E = [(0, 1), (0, 4), (0, 5), (1, 4), (1, 5), (2, 3), (2, 4), (2, 7), (2, 8), (3, 5), (3, 6), (3, 8), (4, 6), (5, 7), (6, 9), (7, 9), (8, 9)] →\n  ¬ ∃ col : ℕ → Fin 3, ∀ e ∈ E, col e.1 ≠ col e.2",
+   "file": "lean/PEqualNP/Outside/L_lib_26286.lean",
+   "module": "PEqualNP.Outside.L_lib_26286",
+   "imports": [
+    "PEqualNP.Defs"
+   ],
+   "unlocks": "Ground truth for our test set of small graphs: whether each given graph has a proper 3-colouring; any candidate rule is tested against these.",
+   "context": "Hand-in: a finite argument. By colour symmetry fix the colours of the two ends of one edge, follow forced colours, and split on a vertex of high degree; an exhaustive split over the remaining vertices is the fallback. Our record rests on its place on our generated list of critical graphs with this many vertices (no 3-colouring, every edge needed); two search programs of ours that each ran to the end with no colouring (unread script evidence).",
+   "dead": [],
+   "weight": 40,
+   "parallel": 1,
+   "lane": "atlas",
+   "depth": 0,
+   "takes_cuts": false,
+   "atlas": {
+    "object": "e-crit10-row54",
+    "model": "col3",
+    "half": "upper",
+    "value": 10
+   },
+   "sketch": "Hand-in: a finite argument. By colour symmetry fix the colours of the two ends of one edge, follow forced colours, and split on a vertex of high degree; an exhaustive split over the remaining vertices is the fallback. Our record rests on its place on our generated list of critical graphs with this many vertices (no 3-colouring, every edge needed); two search programs of ours that each ran to the end with no colouring (unread script evidence).",
+   "pr_open": 0,
+   "pr_numbers": [],
+   "level": "solid",
+   "held_now": true,
+   "holders_now": 1,
+   "offerable_now": false
+  }
+ ],
+ "checked": [],
+ "withdrawn": {}
+}
