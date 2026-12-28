@@ -1,0 +1,38 @@
+name: Validate private input transport on published Lean fixture
+"on":
+  push:
+    branches: ['ci/opengoat-input-test']
+permissions: {}
+jobs:
+  roundtrip:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/ci/opengoat-input-test' && github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs'
+    environment: lean-fixture-transfer
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check fixture without printing any source
+        env:
+          FIRST: ${{ secrets.LEAN_FIXTURE_A }}
+          SECOND: ${{ secrets.LEAN_FIXTURE_B }}
+        run: |
+          python3 -I - <<'PY'
+          import os,base64,hashlib,hmac,sys
+          def check():
+              content=base64.b64decode(os.environ.pop('FIRST')+os.environ.pop('SECOND'),validate=True)
+              sha=lambda b:hashlib.sha256(b).digest()
+              digest,data=content[:32],content[32:]
+              if len(data)!=45101 or not hmac.compare_digest(digest,sha(data)):
+                  return False
+              if sha(data[:1144]).hex()!='632b086f845261083f4b481b64828459d94dbdad4b535138b6918da7d02556fb':
+                  return False
+              with open(os.path.join(os.environ['RUNNER_TEMP'],'fixture.lean'),'xb') as out:
+                  out.write(data)
+              return True
+          try:
+              if not check():raise ValueError()
+              print('FIXTURE_VERIFIED')
+          except Exception:
+              sys.exit('FIXTURE_FAILED')
+          finally:
+              try:os.unlink(os.path.join(os.environ['RUNNER_TEMP'],'fixture.lean'))
+              except FileNotFoundError:pass
+          PY
