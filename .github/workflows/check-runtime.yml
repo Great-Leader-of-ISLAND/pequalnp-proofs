@@ -1,0 +1,170 @@
+name: Validate proof release context
+"on":
+  workflow_dispatch:
+permissions: {}
+jobs:
+  release:
+    if: github.repository_id == '1469288387' && github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.ref == 'refs/heads/ci/official-release-v2' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    environment: og-pnp-release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check immutable release and public client
+        shell: bash
+        env:
+          PIN: ${{ vars.APPROVED_HEAD }}
+          REV: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          test "$PIN" = "$GITHUB_SHA" && test "$REV" = "$GITHUB_SHA" || exit 1
+          cd "$RUNNER_TEMP"
+          curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 120 https://github.com/open-goat/homebrew-tap/releases/download/og-v2.3.42/og-2.3.42.pyz -o og.pyz
+          echo '3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38  og.pyz' | sha256sum -c -
+          test "$(stat -fc %T /dev/shm)" = tmpfs
+          echo RELEASE_PIN_OK
+      - name: Check release permissions without changing any order
+        if: github.sha == vars.APPROVED_HEAD && github.workflow_sha == github.sha
+        shell: bash
+        env:
+          APPROVED_HEAD: ${{ vars.APPROVED_HEAD }}
+          OFFICIAL_KEY: ${{ secrets.OG_PNP_AUTH }}
+          EXPECTED_CANARY: ${{ vars.CANARY_DIGEST }}
+          SAFE_TEST: ${{ secrets.RELEASE_CANARY }}
+          ACCOUNT_PIN: ${{ secrets.OG_ACCOUNT_PIN }}
+          MANIFEST_PIN: ${{ secrets.OG_PARCEL }}
+          DATA_00: ${{ secrets.OG_DATA_00 }}
+          DATA_01: ${{ secrets.OG_DATA_01 }}
+          DATA_02: ${{ secrets.OG_DATA_02 }}
+          DATA_03: ${{ secrets.OG_DATA_03 }}
+          DATA_04: ${{ secrets.OG_DATA_04 }}
+          DATA_05: ${{ secrets.OG_DATA_05 }}
+          DATA_06: ${{ secrets.OG_DATA_06 }}
+          DATA_07: ${{ secrets.OG_DATA_07 }}
+          DATA_08: ${{ secrets.OG_DATA_08 }}
+          DATA_09: ${{ secrets.OG_DATA_09 }}
+          DATA_10: ${{ secrets.OG_DATA_10 }}
+          DATA_11: ${{ secrets.OG_DATA_11 }}
+          DATA_12: ${{ secrets.OG_DATA_12 }}
+          DATA_13: ${{ secrets.OG_DATA_13 }}
+          DATA_14: ${{ secrets.OG_DATA_14 }}
+          DATA_15: ${{ secrets.OG_DATA_15 }}
+          DATA_16: ${{ secrets.OG_DATA_16 }}
+          DATA_17: ${{ secrets.OG_DATA_17 }}
+          DATA_18: ${{ secrets.OG_DATA_18 }}
+          DATA_19: ${{ secrets.OG_DATA_19 }}
+          DATA_20: ${{ secrets.OG_DATA_20 }}
+          DATA_21: ${{ secrets.OG_DATA_21 }}
+          DATA_22: ${{ secrets.OG_DATA_22 }}
+          DATA_23: ${{ secrets.OG_DATA_23 }}
+          DATA_24: ${{ secrets.OG_DATA_24 }}
+          DATA_25: ${{ secrets.OG_DATA_25 }}
+          DATA_26: ${{ secrets.OG_DATA_26 }}
+          DATA_27: ${{ secrets.OG_DATA_27 }}
+          DATA_28: ${{ secrets.OG_DATA_28 }}
+          DATA_29: ${{ secrets.OG_DATA_29 }}
+          DATA_30: ${{ secrets.OG_DATA_30 }}
+          DATA_31: ${{ secrets.OG_DATA_31 }}
+          DATA_32: ${{ secrets.OG_DATA_32 }}
+          DATA_33: ${{ secrets.OG_DATA_33 }}
+          DATA_34: ${{ secrets.OG_DATA_34 }}
+          DATA_35: ${{ secrets.OG_DATA_35 }}
+          DATA_36: ${{ secrets.OG_DATA_36 }}
+          DATA_37: ${{ secrets.OG_DATA_37 }}
+          DATA_38: ${{ secrets.OG_DATA_38 }}
+          DATA_39: ${{ secrets.OG_DATA_39 }}
+          DATA_40: ${{ secrets.OG_DATA_40 }}
+          DATA_41: ${{ secrets.OG_DATA_41 }}
+          DATA_42: ${{ secrets.OG_DATA_42 }}
+          DATA_43: ${{ secrets.OG_DATA_43 }}
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          /usr/bin/python3 -I -B - <<'PY'
+          """Read-only candidate for a dedicated, reviewed GH environment. No checkout, no repo imports,
+          no cached HOME, no task argument, no credentials in stdout. Never run on a Mac.
+          Invoke with python3 -I in a fresh runner only after the owner authorizes that trust boundary."""
+          import hmac,hashlib,json,os,re,subprocess,sys,tempfile
+          from pathlib import Path
+          OWNER='Great-Leader-of-ISLAND'
+          REPO=OWNER+'/pequalnp-proofs'
+          PYZ='3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38'
+          def eligible(env):
+              return all(env.get(k)==v for k,v in (
+                ('GITHUB_ACTIONS','true'),('GITHUB_EVENT_NAME','workflow_dispatch'),('RUNNER_ENVIRONMENT','github-hosted'),
+                ('RUNNER_OS','Linux'),('GITHUB_REPOSITORY',REPO),('GITHUB_ACTOR',OWNER),('GITHUB_TRIGGERING_ACTOR',OWNER),
+                ('GITHUB_RUN_ATTEMPT','1'),('GITHUB_REF','refs/heads/ci/official-release-v2'),
+                ('GITHUB_WORKFLOW_REF',REPO+'/.github/workflows/check-runtime.yml@refs/heads/ci/official-release-v2'))) and (
+                  re.fullmatch('[0-9a-f]{40}',env.get('GITHUB_SHA','')) and env['GITHUB_SHA']==env.get('APPROVED_HEAD')==env.get('GITHUB_WORKFLOW_SHA'))
+          def parcel():
+              import base64,struct
+              s=os.environ.pop('MANIFEST_PIN','')
+              parts=[os.environ.pop('DATA_%02d'%i,'') for i in range(44)]
+              if not s and not any(parts):return False
+              n=sum(bool(p) for p in parts)
+              if not n or not all(parts[:n]) or not re.fullmatch('[a-f0-9]{64}',s):raise ValueError
+              data=base64.b64decode(''.join(parts),validate=True)
+              k=struct.unpack('>I',data[:4])[0];meta=data[4:4+k];body=data[4+k:]
+              if not hmac.compare_digest(hashlib.sha256(meta).hexdigest(),s):raise ValueError
+              obj=json.loads(meta)
+              if not (len(body)==obj['n'] and 0<len(body)<=1048576 and hashlib.sha256(body).hexdigest()==obj['proof']):raise ValueError
+              if not all(re.fullmatch('[0-9a-f]{64}',obj[field]) for field in ('task','statement','issued','source','run')):raise ValueError
+              if not body.decode('utf-8').strip():raise ValueError
+              return True
+
+          def probe(env,call=subprocess.run):
+              if not eligible(env):return 'untrusted_run'
+              root=Path(env['RUNNER_TEMP']);pyz=root/'og.pyz'
+              if not root.is_absolute() or pyz.resolve()!=pyz or hashlib.sha256(pyz.read_bytes()).hexdigest()!=PYZ:return 'client_mismatch'
+              data=env.pop('OFFICIAL_KEY','')
+              if not re.fullmatch('[0-9a-f]{64}',data):return 'identity_not_provided'
+              if call is subprocess.run and not any(' /dev/shm tmpfs ' in line for line in Path('/proc/mounts').read_text().splitlines()):return 'no_volatile_home'
+              with tempfile.TemporaryDirectory(dir='/dev/shm' if call is subprocess.run else root) as d:
+                  key=Path(d)/'key'
+                  with key.open('xb') as f:
+                      os.fchmod(f.fileno(),0o600);f.write(data.encode())
+                  def read(args):
+                      p=call([sys.executable,'-I',str(pyz),*args,'--hub','pnp','--json'],
+                       stdin=subprocess.DEVNULL,capture_output=True,cwd=d,timeout=45,
+                       env={'PATH':'/usr/bin:/bin','HOME':d,'OG_HOME':d,'OG_MODEL':'deterministic','OG_AUTO_UPDATE':'0','OG_RUNTIME':'docker'})
+                      try:v=json.loads(p.stdout)
+                      except (TypeError,ValueError):return None,'unknown_reply'
+                      if not isinstance(v,dict):return None,'unknown_reply'
+                      if p.returncode or v.get('ok') is not True:
+                          return None,{'not-signed-in':'not_signed_in','revoked':'revoked','login-pending':'login_pending',
+                              'network-unavailable':'network','key-unsafe':'key_rejected','rate':'limited'}.get(v.get('refused'),'unresolved')
+                      return v,None
+                  for args in (['auth','status'],['agent','list'],['status']):
+                      v,problem=read(args)
+                      if problem:return problem
+                      if args[0]=='auth' and v.get('signed_in') is False:return 'not_signed_in'
+                      if args[0]=='auth':
+                          account=v.get('account')
+                          if not isinstance(account,str) or not account:return 'missing_account'
+                      if args[0]=='agent':
+                          rows=[a for a in v['agents'] if a.get('revoked') is not True]
+                          if len(rows)!=1 or rows[0].get('name')!='mac' or rows[0].get('revoked') is not False:return 'agent_conflict'
+                          row=rows[0]
+                          if not all(isinstance(row.get(k),str) and row[k] for k in ('agent','address')):return 'agent_incomplete'
+                          pin=hashlib.sha256(json.dumps([account,row['agent'],row['address']],separators=(',',':')).encode()).hexdigest()
+                          if not hmac.compare_digest(pin,env.pop('ACCOUNT_PIN','')):return 'account_mismatch'
+                      elif v.get('user_public_name')!=OWNER or v.get('agent_name') not in (None,'mac'):return 'identity_conflict'
+                      elif args[0]=='auth' and v.get('signed_in') is not True:return 'not_signed_in'
+                      elif args[0]=='status':
+                          if v.get('stale') or v.get('trust',{}).get('standing')!='good' or v['others']['takes']!=0:return 'reconcile_account'
+                          if v['takes'] or v['queued']:return 'read_orders'
+                  return 'identity_read'
+          if __name__=='__main__':
+              os.umask(0o077)
+              canary=os.environ.pop('SAFE_TEST','')
+              if canary and eligible(os.environ):
+                  if os.environ.get('OFFICIAL_KEY') or not re.fullmatch('[a-f0-9]{64}',canary) or hashlib.sha256(canary.encode()).hexdigest()!=os.environ.get('EXPECTED_CANARY'):sys.exit(1)
+                  print('CANARY_BOUND')
+                  sys.exit(0)
+              try:
+                  if not eligible(os.environ):sys.exit(1)
+                  if parcel():print('PARCEL_BOUND')
+                  code=probe(os.environ) if sys.platform=='linux' and sys.flags.isolated else 'untrusted_run'
+              except subprocess.TimeoutExpired:code='network_timeout'
+              except BaseException:code='unresolved'
+              print('IDENTITY_'+code.upper())
+              raise SystemExit(0 if code in ('identity_read','read_orders') else 1)
+          PY
