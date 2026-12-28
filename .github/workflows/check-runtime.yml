@@ -2,11 +2,10 @@ name: Check public Lean source and upstream build prerequisites
 on:
   push:
     branches: [ci/opengoat-runtime]
-    paths: ['.github/workflows/check-runtime.yml']
 permissions: {}
 jobs:
   prerequisites:
-    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.actor == github.repository_owner
+    if: github.event_name == 'push' && github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.actor == github.repository_owner
     runs-on: ubuntu-24.04
     env:
       OG_AUTO_UPDATE: "0"
