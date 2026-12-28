@@ -1,0 +1,47 @@
+name: Check public Lean source and upstream build prerequisites
+on:
+  push:
+    branches: [ci/opengoat-runtime]
+    paths: ['.github/workflows/check-runtime.yml']
+permissions: {}
+jobs:
+  prerequisites:
+    if: github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    env:
+      OG_AUTO_UPDATE: "0"
+      OG_RUNTIME: docker
+    steps:
+      - name: Validate published source and current distribution pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -qfsSL --proto '=https' --max-time 120 https://api.github.com/repos/Great-Leader-of-ISLAND/pequalnp-proofs/git/blobs/4f900f99041908356cf3c900d78c096091bb9452 | jq -er '.content' | base64 -d > public.lean
+          echo '632b086f845261083f4b481b64828459d94dbdad4b535138b6918da7d02556fb  public.lean' | sha256sum -c -
+          curl -qfsSL --proto '=https' --max-time 120 https://github.com/open-goat/homebrew-tap/releases/download/og-v2.3.42/og-2.3.42.pyz -o og.pyz
+          echo '3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38  og.pyz' | sha256sum -c -
+          python3 -I og.pyz --version
+          python3 -I -m zipfile -t og.pyz
+          docker info --format 'driver={{.Driver}} CPUs={{.NCPU}} memory={{.MemTotal}} version={{.ServerVersion}}'
+          df -B1 /var/lib/docker "$RUNNER_TEMP"
+      - name: Verify published checker pin and prepare only when upstream allows
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          export OG_HOME="$RUNNER_TEMP/og-home"
+          curl -qfsS --max-time 60 https://opengoat.com/c/pnp/cause.json -o cause.json
+          digest='sha256:908cb6fbb3e89a62cc0d2ab63f9bc11f2ef7236c7264fa6cd01b753a70e62abb'
+          jq -e --arg d "$digest" '.cause == "pnp" and .mirror == "images.opengoat.com/judge/pnp" and (.image|endswith("@"+$d))' cause.json >/dev/null
+          curl -qfsS --max-time 60 -H 'Cache-Control: no-cache' https://opengoat.com/status.json -o status.json
+          jq -e '.components.desk.state, .components.checker.state' status.json
+          if ! jq -e '(.components.desk.state=="operational" or .components.desk.state=="degraded") and (.components.checker.state=="operational" or .components.checker.state=="degraded") and all(.incidents[]; .state=="resolved" or all(.components[]; .!="desk" and .!="checker"))' status.json >/dev/null; then
+            echo "::notice::SETUP_DEFERRED. Only source and toolchain preflight ran."
+            exit 0
+          fi
+          start=$SECONDS
+          python3 -I og.pyz setup --hub pnp
+          docker image inspect "images.opengoat.com/judge/pnp@$digest" --format 'bytes={{.Size}}'
+          echo "SETUP_READY seconds=$((SECONDS-start))"
+          df -B1 /var/lib/docker
