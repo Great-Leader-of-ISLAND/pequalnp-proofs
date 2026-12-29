@@ -1,0 +1,754 @@
+name: Validate proof release context
+run-name: Proof release ${{ inputs.release }}
+"on":
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Single opaque publication reference, empty for the identity test
+        required: false
+        type: string
+concurrency:
+  group: proof-release-${{ github.repository_id }}
+  cancel-in-progress: false
+permissions:
+  deployments: read
+jobs:
+  release:
+    if: github.repository_id == '1469288387' && github.repository == 'Great-Leader-of-ISLAND/pequalnp-proofs' && github.ref == 'refs/heads/ci/official-release-v5' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    environment: og-pnp-release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check immutable release and public client
+        shell: bash
+        env:
+          PIN: ${{ vars.APPROVED_HEAD }}
+          REV: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          test "$PIN" = "$GITHUB_SHA" && test "$REV" = "$GITHUB_SHA" || exit 1
+          cd "$RUNNER_TEMP"
+          curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 120 https://github.com/open-goat/homebrew-tap/releases/download/og-v2.3.42/og-2.3.42.pyz -o og.pyz
+          echo '3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38  og.pyz' | sha256sum -c -
+          test "$(stat -fc %T /dev/shm)" = tmpfs
+          echo RELEASE_PIN_OK
+      - name: Stage audited program 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/publish.py" <<'PROGRAM'
+          """Audited publisher for a dedicated, reviewed GH environment. No checkout, no repo imports,
+          no cached HOME, no task argument, no credentials in stdout. Never run on a Mac.
+          Invoke with python3 -I in a fresh runner only after the owner authorizes that trust boundary."""
+          import hmac,hashlib,json,os,re,subprocess,sys,tempfile
+          from pathlib import Path
+          OWNER='Great-Leader-of-ISLAND'
+          REPO=OWNER+'/pequalnp-proofs'
+          PYZ='3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38'
+          """Single scoped publication on a disposable runner. No IO at import. No repository checkout.
+          The local coordinator retains dispatch identity, the sole writer lock, and original bytes.
+          No task or receipt data is written to a public channel."""
+          import re,hashlib,time,json
+          from pathlib import Path
+          IMAGE='908cb6fbb3e89a62cc0d2ab63f9bc11f2ef7236c7264fa6cd01b753a70e62abb'
+          NOTICE='f671c0319ed6ee5529f22e7b9dbac72d22c80e8197833a1549b45492036b9eb3'
+          DOCS=[('INDEX','011c182e221e'),('MINDSET','dff28fa7fca2'),('TRUTH','c864e5b2c1c8'),('LOOP','d0d359631afa'),('CONDUCT','caa295fbefe2'),('ZERO-TRUST','4fd27f6404bc')]
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def ms():return int(time.time()*1000)
+          def exact(x):return bool(isinstance(x,str) and re.fullmatch('[0-9a-f]{64}',x))
+          def must(b):
+           if not b:raise ValueError('binding')
+          def unpack(x):return x['text'] if isinstance(x,dict) else x
+          def unique(raw):
+           def pairs(xs):
+            if len(dict(xs))!=len(xs):raise ValueError('duplicate')
+            return dict(xs)
+           return json.loads(raw,object_pairs_hook=pairs)
+          def verified(reply,r,t,since,img):
+           return (reply.get('ok') is True and reply['verb']=='check' and reply['verdict']=='pass' and reply['cause']=='pnp'
+            and reply['scope']=='local-only' and not reply.get('remote') and reply.get('remote_state')=='not-attempted'
+            and not reply.get('state') and not reply.get('retake') and (not reply.get('pairs') or reply['pairs'].get('checked') is True)
+            and ('unchecked' not in reply or (reply['remote_state']=='not-attempted' and sha(reply['unchecked'].encode())==NOTICE))
+            and reply['receipt']==r and r['result']=='proved' and r['task']==t['task'] and r['bytes']==t['proof']
+            and r['image']==img and img.endswith('@sha256:'+IMAGE) and exact(r['fingerprint'])
+            and type(r['at']) is int and since<=r['at']<=ms()+5000)
+          def same(h,t):
+           r=h.get('receipt') or {}
+           return (r.get('task')==t['task'] and r.get('cause')=='pnp' and r.get('bytes')==t['proof']
+                   and r.get('kind')=='proof' and exact(r.get('id')) and type(r.get('at')) is int)
+          def bind(pack,t):
+           s=unpack(pack['ask']['payload']['text']);name='OG.S'+t['statement'][:32]
+           w=pack['write']
+           must(pack['task']==t['task'] and pack['cause']=='pnp' and pack['kind']=='prove' and pack['price']==t['price']
+             and pack['accept']['verifier']=='certificate' and pack['accept']['params']['theorem']==name
+             and not pack['ask']['payload'].get('defs') and sha(s.encode())==t['statement']
+             and unpack(w['statement'])==s and w['module']==w['theorem']==name
+             and unpack(w['proof'])=='theorem '+name+' : '+s+' := by\n  sorry\n')
+          def holdings(s,t):
+           must(s['ok'] is True and not s.get('stale') and s['others']['takes']==0 and s['user_public_name']=='Great-Leader-of-ISLAND'
+             and s.get('agent_name') in ('mac',None) and s['trust']['standing']=='good' and s['auto_update']['on'] is False)
+           rows=[x for x in s['takes']+s['recent'] if x['task']==t['task']]
+           if any(y['hand_ins'] for y in rows):
+            found=[h for y in rows for h in y['hand_ins']]
+            return ('received' if len(found)==1 and same(found[0],t) else 'conflict'),None
+           g=s['switches']['switches']['pnp']
+           must(g['cause']=='open' and all(g[n]=='on' for n in ['takes','submits','judging','credit']) and g['allow_list']=='off' and not g['kinds_off'])
+           known=t.get('receipted',{});leases=t.get('leases',{})
+           hidden=0;own=None
+           for x in s['takes']+s['recent']:
+            if x['task']!=t['task'] and x['task'] in known and (x in s['takes'] or any(h.get('stage') in ('queued','withdraw_pending') for h in x['hand_ins'])):
+             v=known[x['task']];h,=x['hand_ins']
+             must(v['task']==x['task'] and same(h,v) and h['receipt']['id']==v['rid'] and h['receipt']['at']==v['at'])
+             must(x['cause']=='pnp' and h['stage'] in ('queued','accepted','proved','failed','refuted','rejected'))
+             hidden+=int(h['stage']=='queued')
+            elif x in s['takes'] and x['task']!=t['task'] and x['task'] in leases:
+             v=leases[x['task']]
+             must(x['cause']=='pnp' and not x['hand_ins'] and v['task']==x['task'] and v['until']==x['until']>ms())
+            elif x in s['takes']:
+             must(x['task']==t['task'] and x['cause']=='pnp' and own is None and not x['hand_ins'])
+             own=x['until']
+           must(s['queued']==hidden)
+           if own is None:return 'clear',None
+           must(own>ms())
+           return 'held',own
+          def offer(show,profile,t,io=None):
+           x=show['task'];m=show.get('mine') or {};v=x.get('live') or {}
+           must(show['ok'] is True and x['cause']==show['cause']=='pnp' and x['kind']=='prove'
+            # Task-view hashes can move. Rebind the exact statement and theorem twice.
+            and x['id']==t['task'] and x['price']==t['price'] and exact(x['hash']) and exact(t['revision'])
+            and x['accept']['verifier']=='certificate' and x['accept']['params']['theorem']=='OG.S'+t['statement'][:32]
+            and not x['ask']['payload'].get('defs') and sha(unpack(x['ask']['payload']['text']).encode())==t['statement'])
+           if not (x['state']=='open' and x['open'] is True and not x['result'] and not x['concluded']
+             and not x.get('held') and not x.get('withheld') and x['tier']<=profile['tier'] and x['race']>0
+             and m.get('live') is True and m.get('lease','unknown') is None):return False
+           if v:
+            return (type(v.get('holders')) is int and 0<=v['holders']<x['race'] and v.get('full') is False
+              and not v.get('settled') and not v.get('yours') and v.get('offered') is not False)
+           def fresh(d,stamp):
+            return (d.get('stale') is False and 0<=d.get('age_s',999999)<=150 and type(stamp) is int
+                    and -10000<=ms()-stamp<=155000)
+           # .42 reports published holders in counts, not on the task. No live view:
+           # accept only a fresh published snapshot or the R5.5 newer-board fallback.
+           count=(x.get('counts') or {}).get('holders')
+           if fresh(show,x.get('generated_at')):return type(count) is int and 0<=count<x['race']
+           if io is None:return False
+           page=io.read('board','--untaken','--kind','prove','--all')
+           if not (page['cause']=='pnp' and page['ok'] and page['n']>=x['n']
+                and page['mine']['live'] is True and all(y['task']!=t['task'] for y in page['mine']['takes'])):return False
+           rows=[r for r in page['tasks'] if r['id']==t['task']]
+           if len(rows)!=1:return False
+           r=rows[0]
+           viable=(r.get('cause')=='pnp' and r.get('you')=='takeable' and r.get('holders')==0 and not r.get('unready')
+             and r['kind']=='prove' and r['price']==x['price'] and r.get('tier',x['tier'])==x['tier']
+             and r.get('race')==x['race'] and r.get('hash',x['hash'])==x['hash'] and r.get('offered') is not False
+             and not any(r.get(k) for k in ('withheld','held','settled','result','concluded','answered','assemble_ready','holders')))
+
+           if not viable:return False
+           stamp=page.get('generated_at')
+           if fresh(page,stamp):return True
+           # Only the already running worker, only before take. A dated row is a reason
+           # to await a new publication, never evidence of a current seat.
+           if (hasattr(io,'event') and type(stamp) is int and 0<=ms()-stamp and type(page.get('age_s')) is int
+              and page['age_s']>=0 and (page['age_s']>150 or ms()-stamp>155000 or page.get('stale') is True)):
+            io.await_board=stamp,page.get('retry_after_s',0)
+           return False
+          def current_seat(k,profile,t,io):
+           # The .42 client settings use wait_timeout_s=1800, wait_min_s=20.
+           # No standing market scan. Stop at the next distinct board, before any lease.
+           start=ms();last=None;delay=20
+           while True:
+            if hasattr(io,'event'):io.await_board=None
+            if offer(io.read('show',k),profile,t,io):return True
+            past=getattr(io,'await_board',None)
+            if not past:return False
+            stamp,floor=past
+            if last is not None and last!=stamp:return False
+            last=stamp
+            if type(floor) not in (int,float) or floor<0:return False
+            duration=max(delay,floor)
+            if ms()+duration*1000>=min(t['valid_until_ms'],start+1800*1000):return False
+            io.event('publication','expired')
+            time.sleep(duration)
+            if not io.guard('arm') or not io.open():return False
+            delay=min(delay*2,120)
+            profile=io.read('profile','Great-Leader-of-ISLAND')['profile']
+          def read_docs(io):
+           def versions():
+            dc=io.read('doctrine')
+            must(dc.get('ok') and dc['cause']==dc['hub']=='pnp' and dc['version']=='50a2d6f3ea9e'
+              and [(a['name'],a['version']) for a in dc['files']]==DOCS and all(a['changed'] is False for a in dc['files']))
+            return dc['files']
+           # On a fresh OG_HOME, attach serves only INDEX and MINDSET in full.
+           unread=[a for a in versions() if a['read'] is not True]
+           for a in unread:
+            q=io.read('doctrine',a['name'].lower())
+            must(q['cause']==q['hub']=='pnp' and q['name']==a['name'] and q['version']==a['version'] and q['text'])
+           if unread:must(all(a['read'] is True for a in versions()))
+          def business(t,b,io):
+           """Only accept a private, issue-specific authorization. No retry of ambiguous writes."""
+           k=t['task']
+           must(all(exact(t[a]) for a in ('task','proof','source','issued','statement','run'))
+            and sha(b)==t['proof'] and len(b)==t['n'] and 0<len(b)<=1048576)
+           must(io.identity(t))
+           def status():return holdings(io.read('status'),t)
+           mode,until=status()
+           if mode in ('received','conflict'):return mode
+           if t['intent'] in ('submitting','received','recorded'):return 'reconcile_submission'
+           if mode=='held' and t['intent'] not in ('claiming','leased','checking','checked'):return 'unowned'
+           if mode=='clear' and t['intent']!='new':return 'reconcile_lease'
+           if not io.open():return 'upstream_hold'
+           image=io.prepare()
+           if not image or not image.endswith('@sha256:'+IMAGE):return 'environment'
+           if not io.open():return 'upstream_hold'
+           read_docs(io)
+           if hasattr(io,'guard'):must(io.guard('arm'))
+           if not io.open() or status()!=(mode,until):return 'reconcile_lease'
+           if mode=='clear':
+            profile=io.read('profile','Great-Leader-of-ISLAND')['profile']
+            if not current_seat(k,profile,t,io):return 'unavailable'
+            seat=io.read('wait',k,'--timeout','8')
+            if seat.get('task')!=k or seat.get('woke')!='takeable':return 'unavailable'
+           if not io.open() or status()!=(mode,until):return 'reconcile_lease'
+           # A replacement workspace asks only for the *same* currently held pack. Never assume its predecessor's PASS.
+           a=io.send('take',k,'--exact')
+           if not a or not a.get('ok'):
+            if mode=='clear' and getattr(io,'denied_seat',False) and status()[0]=='clear':return 'unavailable'
+            return 'reconcile_lease'
+           stage,end=status()
+           must(stage=='held' and a['task']==k and a['lease']['until']==end and a['pack']['task']==k)
+           must(mode=='clear' and not a.get('resumed') or mode=='held' and a.get('resumed') is True and end==until)
+           def giveback(reason):
+            if status()!=('held',end):return 'reconcile_lease'
+            args=['drop',k,'--why',reason]
+            if reason=='needs-tool':args+=['The proof did not pass the original local check. No hand-in.']
+            out=io.send(*args)
+            return 'returned' if out and out.get('ok') and status()[0]=='clear' else 'reconcile_drop'
+           pack=io.pack(k)
+           try:
+            bind(pack,t);must(pack['lease']['until']==end and pack==a['pack'])
+           except (ValueError,TypeError,KeyError):
+            io.failure_kind='binding'
+            return giveback('no-time')
+           if not io.open():return giveback('no-time')
+           remaining=a.get('renewals_left');cap=a.get('hold_ends')
+           def extend():
+            nonlocal end,remaining,cap
+            # .42 take gives only a human hold line. Only renew reports authoritative limits.
+            if remaining==0 or (cap is not None and cap<=end):return giveback('no-time')
+            if status()!=('held',end):return 'reconcile_lease'
+            x=io.send('renew',k)
+            if not x or not x.get('ok'):
+             if x and x.get('refused') in ('renew-cap','rate'):return giveback('no-time')
+             return 'reconcile_renew'
+            stage,new=status()
+            must(stage=='held' and x['task']==k and x['lease']['until']==new and new>end
+              and x['verb']=='renew' and x['cause']=='pnp' and 'job' not in x)
+            remaining=x.get('renewals_left');ceiling=x.get('hold_ends')
+            must(type(remaining) is int and remaining>=0 and type(ceiling) is int and new<=ceiling
+              and (cap is None or ceiling==cap))
+            cap=ceiling
+            end=new
+           if not io.budget_for_check(end,t):
+            if not t.get('check_ms'):return giveback('no-time')
+            stop=extend()
+            if stop:return stop
+            if not io.budget_for_check(end,t):return giveback('no-time')
+           start=ms();rc,reply,r=io.check(k,b,end)
+           if rc:return giveback('no-time' if rc==75 or getattr(io,'failure_kind','') in ('environment','lease') else 'needs-tool')
+           if not verified(reply,r,t,start,image):return 'review_check'
+           io.official_pass=r
+           if hasattr(io,'guard'):must(io.guard('after_check'))
+           if not io.open() or status()!=('held',end):return 'reconcile_lease'
+           if ms()+t.get('submission_ms',0)>=end:
+            stop=extend()
+            if stop:return stop
+            if ms()+t.get('submission_ms',0)>=end:return giveback('no-time')
+           must(io.unchanged(k,b,r,pack))
+           io.submission_input=(b,r,pack)
+           sub=io.send('submit',k,'Main.lean')
+           if sub and sub.get('ok') and same(sub,t):return 'received'
+           return 'received' if status()[0]=='received' else 'reconcile_submission'
+
+          """A release progresses only under its own R4 writer. Values sent to the public
+          deployment-status endpoint identify the GitHub job but contain no OpenGoat data.
+          The random run value stays inside the private parcel, unlike its public digest."""
+          import hashlib,hmac,re
+          from datetime import datetime as grant_clock
+          RELEASE_REPO='Great-Leader-of-ISLAND/pequalnp-proofs'
+          RELEASE_ENV='og-pnp-release'
+          def token_for(t):
+           return hashlib.sha256(bytes.fromhex(t['run'])).hexdigest()
+          def mark(t,dep,run,job,expiry):
+           fields='|'.join(map(str,(RELEASE_REPO,RELEASE_ENV,t['head'],dep,run,job,expiry,t['task'],t['proof'])))
+           return 'release '+str(expiry)+' '+hmac.new(bytes.fromhex(t['run']),fields.encode(),'sha256').hexdigest()
+          def target(run,job):
+           return f'https://github.com/{RELEASE_REPO}/actions/runs/{run}/job/{job}'
+          def matches_release(d,head,ref):
+           return (d.get('sha')==head and d.get('ref')==ref and d.get('environment')==RELEASE_ENV
+            and d.get('task')=='deploy' and d['creator']['login']==RELEASE_REPO.split('/')[0] and type(d['id'])==int)
+          def bound_job(row,run):
+           url=row.get('log_url','')
+           job=url.rsplit('/',1)[-1]
+           if (row['creator']['login']!=RELEASE_REPO.split('/')[0] or row['state']!='in_progress'
+            or not job.isdigit() or target(run,job)!=url):return None
+           return int(job)
+          def permits(t,dep,run,row,now):
+           try:
+            job=bound_job(row,run)
+          PROGRAM
+      - name: Stage audited program 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/publish.py" <<'PROGRAM'
+            if not job or type(run)!=int or run<=0:return False
+            text=row['description']
+            if not re.fullmatch('release [0-9]+ [0-9a-f]{64}',text):return False
+            until=int(text.split()[1])
+            at=int(grant_clock.fromisoformat(row['created_at'].replace('Z','+00:00')).timestamp()*1000)
+            # Short exclusive write authority, independent of research allowance. Never extend from the time a reply arrived.
+            return (t['issued_ms']<=now<until<=t['valid_until_ms'] and at<=now and 0<until-at<=61000 and
+              hmac.compare_digest(text,mark(t,dep,run,job,until)))
+           except (TypeError,AttributeError,ValueError,KeyError,OverflowError):return False
+          def permission_state(io,t,run):
+           base='https://api.github.com/repos/'+RELEASE_REPO+'/deployments'
+           rows=io.pub(base+'?environment='+RELEASE_ENV+'&per_page=1')
+           if not rows:return 'wait'
+           if len(rows)!=1 or not matches_release(rows[0],t['head'],'ci/official-release-v5'):return 'stop'
+           dep=rows[0]['id']
+           status=io.pub(base+'/'+str(dep)+'/statuses?per_page=1')
+           if not status:return 'wait'
+           if len(status)!=1:return 'stop'
+           row=status[0]
+           if row.get('state') in ('queued','pending'):return 'wait'
+           if row.get('state')!='in_progress':return 'stop'
+           job=bound_job(row,run)
+           if not job:return 'stop'
+           last=getattr(io,'_last_release',None)
+           if last and (last[:2]!=(dep,job) or last[2]>row['id']):return 'wait'
+           io._last_release=(dep,job,row['id'])
+           if permits(t,dep,run,row,ms()):return 'granted'
+           # Only a first Actions marker or a correctly signed but expired grant may wait.
+           desc=row.get('description') or ''
+           if desc.startswith('release '):
+            if not re.fullmatch('release [0-9]+ [0-9a-f]{64}',desc):return 'stop'
+            if not hmac.compare_digest(desc,mark(t,dep,run,job,int(desc.split()[1]))):return 'stop'
+           return 'wait'
+          def permitted_now(io,t,run):return permission_state(io,t,run)=='granted'
+
+          """Pinned official client on the disposable worker. No unfiltered output, logs or artifact actions."""
+          import sys,os,json,re,subprocess,hashlib
+          from pathlib import Path
+          PYZ='3b4e3dddec32447e837d68ed871c228a4c2e2da65a11444a644256281dbb3d38'
+          def compatibility(c,held=False):
+           settings=c.get('settings') or {}
+           if c.get('cause')!='pnp' or c.get('mirror')!='images.opengoat.com/judge/pnp':return 'origin'
+           ver=settings.get('switch.min_tool_held' if held else 'switch.min_tool')
+           if ver is not None and (not isinstance(ver,str) or not re.fullmatch(r'[0-9]+[.][0-9]+[.][0-9]+',ver)
+                 or tuple(map(int,ver.split('.')))>(2,3,42)):return 'client_required'
+           if not str(c.get('image')).endswith('@sha256:'+IMAGE):return 'image_changed'
+           if c.get('doctrine_version')!='50a2d6f3ea9e':return 'doctrine_changed'
+           tools=c.get('toolchain') or {}
+           if tools.get('lean')!='4.36.0' or tools.get('mathlib')!='fc4f59e577feb1a4956671bc04ac18aaaf8cd842':return 'toolchain_changed'
+           if any(settings.get('switch.'+i,'on')!='on' for i in ('judging','submits')+(() if held else ('takes',))):return 'upstream_hold'
+           return 'compatible'
+          class Official:
+           def __init__(self,root,client,ticket,guard,authenticated):
+            self.home=root;self.client=client;self.guard=guard;self.ticket=ticket
+            self.principal=authenticated;self.sent=set();self.history=[]
+            self.diagnosis=b'';self.failure_kind='';self.denied_seat=False
+            self.receipt=None;self.lease_until=None;self.official_pass=None
+            self.env=dict(HOME=str(root),OG_HOME=str(root),PATH='/usr/local/bin:/usr/bin:/bin',
+                          OG_RUNTIME='docker',OG_AUTO_UPDATE='0',OG_MODEL=ticket['model'])
+            must(re.fullmatch('[a-zA-Z0-9_.-]{1,40}',ticket['model']) and client.is_absolute() and client.resolve()==client
+                and sha(client.read_bytes())==PYZ and root.resolve()==root and root.stat().st_mode & 0o077==0)
+           def event(self,v,r):
+            self.history.append(dict(verb=v,result=r,at=ms()))
+           def identity(self,t):
+            return self.principal and self.ticket==t and self.guard('identity')
+           def run(self,cmd,timeout=45):
+            return subprocess.run(cmd,stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout,env=self.env,cwd=self.home)
+           def pub(self,url):
+            if url.startswith('https://api.github.com/repos/'+RELEASE_REPO+'/deployments') and READ_DEPLOY:
+             import urllib.request
+             class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+             req=urllib.request.Request(url,headers={'Authorization':'Bearer '+READ_DEPLOY,'Cache-Control':'no-cache'})
+             with urllib.request.build_opener(NoRedirect).open(req,timeout=15) as res:return unique(res.read())
+            p=self.run(['/usr/bin/curl','-qfsS','--proto','=https','--max-time','15','-H','Cache-Control: no-cache',url])
+            must(p.returncode==0)
+            return unique(p.stdout)
+           def open(self):
+            s=self.pub('https://opengoat.com/status.json')
+            return (s.get('schema')=='pequalnp.status/1' and isinstance(s.get('incidents'),list)
+             and all(s['components'][n]['state'] in ('operational','degraded') for n in ('checker','desk'))
+             and all(x.get('state')=='resolved' or (isinstance(x.get('components'),list) and x['components']
+                   and not set(x['components']).intersection(('checker','desk'))) for x in s['incidents']))
+           def cmd(self,*args,timeout=45):
+            must(sha(self.client.read_bytes())==PYZ)
+            try:
+             p=self.run([sys.executable,'-I',str(self.client),*args,'--json','--hub','pnp'],timeout)
+             val=unique(p.stdout);must(isinstance(val,dict))
+             if p.returncode==0:must(val.get('ok') is True and val['verb']==args[0])
+            except (OSError,subprocess.TimeoutExpired,ValueError,KeyError):
+             self.event(args[0],'unknown')
+             raise
+            self.event(args[0],'ok' if not p.returncode else 'refused')
+            return p.returncode,val
+           def read(self,*args):
+            must(args[0] in ('profile','show','wait','status','doctrine','board'))
+            rc,a=self.cmd(*args)
+            if args[0]=='wait' and rc and a.get('refused') in ('nothing-to-do','tier','not-open','task-settled'):
+             return {}
+            must(rc==0 and a.get('ok') is True and a['verb']==args[0])
+            return a
+           def prepare(self):
+            c=self.pub('https://opengoat.com/c/pnp/cause.json')
+            state=compatibility(c,self.ticket.get('intent')!='new')
+            if state!='compatible':
+             self.failure_kind='environment';self.event('protocol',state);return None
+            must(self.guard('setup') and self.open())
+            # Check readiness here even if an older visit was successful. Let og validate its pinned runtime.
+            p=self.run([sys.executable,'-I',str(self.client),'setup','--hub','pnp'],None)
+            if p.returncode:
+             self.failure_kind='environment';self.event('setup','failed')
+             return None
+            ref=c['mirror']+'@sha256:'+IMAGE
+            result=self.run(['docker','image','inspect',ref,'--format','{{json .RepoDigests}}'])
+            must(result.returncode==0 and ref in unique(result.stdout))
+            rc,a=self.cmd('attach','pnp')
+            must(not rc and a.get('ok') is True and a.get('cause','pnp')=='pnp' and 'pnp' in a.get('joined',['pnp'])
+              and a.get('doctrine_version','50a2d6f3ea9e')=='50a2d6f3ea9e')
+            self.event('setup','ready')
+            return c['image']
+           def dir(self,k):
+            t=self.home/'tasks'/'pnp'/k
+            must(k==self.ticket['task'] and exact(k) and t.resolve()==t)
+            return t
+           def pack(self,k):
+            f=self.dir(k)/'pack.json'
+            must(not f.is_symlink())
+            return unique(f.read_bytes())
+           def confirm_write(self,v,k):
+            # If an authorization read had to wait, verify the world again before sending.
+            while True:
+             self._grant_gap=False
+             must(self.guard(v))
+             if not self._grant_gap:return
+             must(self.open())
+             mode,end=holdings(self.read('status'),self.ticket)
+             if v=='take':
+              must((mode=='held' and self.ticket['intent']=='leased') or (mode=='clear' and self.ticket['intent']=='new'))
+              if mode=='clear':
+               must(offer(self.read('show',k),self.read('profile','Great-Leader-of-ISLAND')['profile'],self.ticket,self))
+             else:must(mode=='held' and end==self.lease_until and end>ms())
+             if v=='submit':must(self.unchanged(k,*self.submission_input))
+           def send(self,v,k,*args):
+            must(v in ('take','renew','submit','drop') and (v not in self.sent or v=='renew') and k==self.ticket['task'] and exact(k))
+            if v=='take':must(args==('--exact',))
+            if v=='drop':must(args[0]=='--why' and args[1] in ('needs-tool','no-time'))
+            if v=='submit':
+             must(args==('Main.lean',))
+             args=(str(self.dir(k)/'Main.lean'),)
+            self.confirm_write(v,k)
+            if v!='take' and (not self.lease_until or ms()>=self.lease_until):return None
+            if v=='submit' and (ms()+self.ticket['submission_ms']>=self.lease_until or not self.official_pass):return None
+            if self.lease_until and ms()+(self.ticket['submission_ms'] if v=='submit' else 0)>=self.lease_until:return None
+            report(self,self.ticket,int(os.environ['GITHUB_RUN_ID']),'before_'+v)
+            self.confirm_write(v,k)
+            if self.lease_until and ms()+(self.ticket['submission_ms'] if v=='submit' else 0)>=self.lease_until:return None
+            self.sent.add(v)
+            try:rc,val=self.cmd(v,k,*args,timeout={'take':235,'drop':75,'renew':40,'submit':105}[v])
+            except (OSError,subprocess.TimeoutExpired,KeyError,ValueError):return None
+            if rc:
+             if v=='take' and val.get('refused') in ('race-cap','not-open','tier','task-settled','taken','not-offered','fresh-window','newcomer-window','waits-for-owner'):
+              self.denied_seat=True
+             if v=='renew' and val.get('refused') in ('renew-cap','rate'):return {'refused':val['refused']}
+             return None
+            if v in ('take','renew'):
+             must(val.get('task')==k and type(val['lease']['until']) is int)
+             self.lease_until=val['lease']['until']
+            elif v=='submit':
+             r=val.get('receipt') or {}
+             if r.get('task')==k and r.get('bytes')==self.ticket['proof'] and exact(r.get('id')):self.receipt=r
+            elif v=='drop':self.lease_until=None
+            return val
+           def budget_for_check(self,end,t):
+            return ms()+t['check_ms']+t['submission_ms']<end
+           def check(self,k,b,end):
+            p=self.dir(k);dest=p/'Main.lean';r=p/'receipt.json'
+            must(not any(os.path.lexists(p/n) for n in ('receipt.json','posted.json','handed.json')))
+            if os.path.lexists(dest):
+             head=b'-- Generated by og at a take: an unsubmitted working file. No verdict or status reads it. Replace sorry and hand it in with og submit.\n'
+             must(not dest.is_symlink() and dest.read_bytes().rstrip()==head+b'import Mathlib\n\n'+unpack(self.pack(k)['write']['proof']).encode().rstrip())
+            new=p/'verified-candidate.tmp'
+            with new.open('xb') as s:s.write(b)
+            os.replace(new,dest)
+            must(self.guard('check'))
+            remaining=(end-ms()-self.ticket['submission_ms'])/1000
+            if remaining<=0:
+             self.failure_kind='lease';return 75,{},{}
+            try:rc,reply=self.cmd('check',k,str(dest),'--local',timeout=remaining)
+            except (subprocess.TimeoutExpired,OSError,KeyError,ValueError):
+             self.failure_kind='environment'
+             return 75,{},{}
+            if rc:
+             code=reply.get('refused')
+             # Never record stdout/stderr, account data or unfiltered hub responses in a public step.
+             # Only the private return channel may carry these diagnostic bytes.
+             diag={n:reply[n] for n in ('refused','errors','fact','fix','reason','detail','verdict','message') if n in reply}
+             self.diagnosis=json.dumps(diag,ensure_ascii=False,separators=(',',':')).encode()
+             if code=='check-failed':
+              text=self.diagnosis.decode().lower()
+              self.failure_kind=('dependency' if any(q in text for q in ('unknown module','unknown package','object file','missing import')) else
+                 'binding' if any(q in text for q in ('statement mismatch','wrong statement','theorem mismatch')) else
+                 'mathematics' if 'unsolved goals' in text else 'lean')
+             elif code in ('no-live-lease','task-settled'):self.failure_kind='lease'
+             else:self.failure_kind='environment'
+             return rc,reply,{}
+            must(r.resolve()==r)
+            result=unique(r.read_bytes())
+            return 0,reply,result
+           def unchanged(self,k,b,r,pack):
+            p=self.dir(k)
+            return (not any((p/n).is_symlink() for n in ('Main.lean','receipt.json')) and self.pack(k)==pack
+             and (p/'Main.lean').read_bytes()==b and unique((p/'receipt.json').read_bytes())==r
+             and not any(os.path.lexists(p/n) for n in ('posted.json','handed.json')))
+
+
+          """Only authenticated ciphertext may leave the runner. No key or command argument in the public event."""
+          import http.client,json,hmac,os,subprocess,base64,zlib,hashlib,re,sys
+          from pathlib import Path
+          JS=r"""
+          const crypto=require('node:crypto'), b=require('node:fs').readFileSync(0);
+          const seal=process.argv[1]==='seal', n=seal?crypto.randomBytes(12):b.subarray(32,44);
+          const c=(seal?crypto.createCipheriv:crypto.createDecipheriv)('aes-256-gcm',b.subarray(0,32),n);
+          if(!seal)c.setAuthTag(b.subarray(44,60));
+          const p=Buffer.concat([c.update(b.subarray(seal?32:60)),c.final()]);
+          process.stdout.write(seal?Buffer.concat([n,c.getAuthTag(),p]):p);
+          """
+          def codec(t,run,data,mode):
+           key=hmac.digest(bytes.fromhex(t['run']),('proof-return/1/'+str(run)+'/'+t['head']).encode(),'sha256')
+           node='/Applications/ChatGPT.app/Contents/Resources/node' if sys.platform=='darwin' else 'node'
+           r=subprocess.run([node,'-e',JS,mode],input=key+data,capture_output=True,env={'PATH':'/usr/local/bin:/usr/bin:/bin'})
+           if r.returncode:raise ValueError('private response')
+           return r.stdout
+          def envelope(t,run,payload):
+           data=json.dumps(dict(run=run,proof=t['proof'],task=t['task'],head=t['head'],data=payload),separators=(',',':')).encode()
+           encrypted=base64.b64encode(codec(t,run,zlib.compress(data),'seal')).decode()
+           label=hashlib.sha256(encrypted.encode()).hexdigest()[:18]
+           parts=[encrypted[i:i+4000] for i in range(0,len(encrypted),4000)]
+           return ['RETURN1 %s %d %d %s'%(label,i,len(parts),p) for i,p in enumerate(parts)]
+          def decode(t,run,raw):
+           series={}
+           for match in re.finditer(rb'(?m)^(?:[0-9T:.\-]+Z )?RETURN1 ([a-f0-9]{18}) (\d+) (\d+) ([A-Za-z0-9+/=]+)\r?$',raw):
+            label,i,n,p=match.groups()
+            series.setdefault((label,int(n)),{})[int(i)]=p
+           for (label,n),pieces in series.items():
+            if len(pieces)!=n:continue
+            s=b''.join(pieces[i] for i in range(n))
+            if hashlib.sha256(s).hexdigest()[:18].encode()!=label:continue
+            obj=json.loads(zlib.decompress(codec(t,run,base64.b64decode(s,validate=True),'open')))
+            data=obj.pop('data')
+            if obj!=dict(run=run,proof=t['proof'],task=t['task'],head=t['head']):raise ValueError('response binding')
+            yield data
+          def report(io,t,run,code):
+           if type(io) is not Official:return
+           x=dict(code=code,kind=io.failure_kind,history=io.history,check=io.official_pass,receipt=io.receipt,lease=io.lease_until,
+                  diagnosis=base64.b64encode(io.diagnosis).decode())
+           for row in envelope(t,run,x):print(row,flush=True)
+          def authorized(io,t,run,verb):
+           # For work without a lease, wait for an existing watcher cycle and its bounded tick.
+           # Once held, preserve the actual checked file and wait inside the live lease.
+           if getattr(io,'_revoked',False):return False
+          PROGRAM
+      - name: Stage audited program 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >> "$RUNNER_TEMP/publish.py" <<'PROGRAM'
+           lease=io.lease_until
+           end=min(t['valid_until_ms'],lease if lease else ms()+(120+96)*1000)
+           if lease and verb=='submit':end-=t['submission_ms']
+           retry=3
+           while ms()<end:
+            try:state=permission_state(io,t,run)
+            except (OSError,TimeoutError,ValueError,EOFError,http.client.HTTPException,subprocess.TimeoutExpired):state='wait'
+            if state=='stop':
+             io._revoked=True
+             return False
+            if state=='granted':return ms()<end
+            delay=min(retry,(end-ms())/1000)
+            if delay<=0:break
+            time.sleep(delay);retry=min(20,retry*2)
+            io._grant_gap=True
+           return False
+
+          def eligible(env):
+              return all(env.get(k)==v for k,v in (
+                ('GITHUB_ACTIONS','true'),('GITHUB_EVENT_NAME','workflow_dispatch'),('RUNNER_ENVIRONMENT','github-hosted'),
+                ('RUNNER_OS','Linux'),('GITHUB_REPOSITORY',REPO),('GITHUB_ACTOR',OWNER),('GITHUB_TRIGGERING_ACTOR',OWNER),
+                ('GITHUB_RUN_ATTEMPT','1'),('GITHUB_REF','refs/heads/ci/official-release-v5'),
+                ('GITHUB_WORKFLOW_REF',REPO+'/.github/workflows/check-runtime.yml@refs/heads/ci/official-release-v5'))) and (
+                  re.fullmatch('[0-9a-f]{40}',env.get('GITHUB_SHA','')) and env['GITHUB_SHA']==env.get('APPROVED_HEAD')==env.get('GITHUB_WORKFLOW_SHA'))
+          def parcel():
+              import base64,struct
+              s=os.environ.pop('MANIFEST_PIN','')
+              parts=[os.environ.pop('DATA_%02d'%i,'') for i in range(44)]
+              if not s and not any(parts):return False
+              n=sum(bool(p) for p in parts)
+              if not n or not all(parts[:n]) or not re.fullmatch('[a-f0-9]{64}',s):raise ValueError
+              data=base64.b64decode(''.join(parts),validate=True)
+              k=struct.unpack('>I',data[:4])[0];meta=data[4:4+k];body=data[4+k:]
+              if not hmac.compare_digest(hashlib.sha256(meta).hexdigest(),s):raise ValueError
+              obj=json.loads(meta)
+              if not (len(body)==obj['n'] and 0<len(body)<=1048576 and hashlib.sha256(body).hexdigest()==obj['proof']):raise ValueError
+              if not all(re.fullmatch('[0-9a-f]{64}',obj[field]) for field in ('task','statement','issued','source','run')):raise ValueError
+              if not body.decode('utf-8').strip():raise ValueError
+              return obj,body
+
+          def probe(env,call=subprocess.run,parcel=None):
+              if not eligible(env):return 'untrusted_run'
+              root=Path(env['RUNNER_TEMP']);pyz=root/'og.pyz'
+              if not root.is_absolute() or pyz.resolve()!=pyz or hashlib.sha256(pyz.read_bytes()).hexdigest()!=PYZ:return 'client_mismatch'
+              data=env.pop('OFFICIAL_KEY','')
+              if not re.fullmatch('[0-9a-f]{64}',data):return 'identity_not_provided'
+              if call is subprocess.run and not any(' /dev/shm tmpfs ' in line for line in Path('/proc/mounts').read_text().splitlines()):return 'no_volatile_home'
+              with tempfile.TemporaryDirectory(dir='/dev/shm' if call is subprocess.run else root) as d:
+                  key=Path(d)/'key'
+                  with key.open('xb') as f:
+                      os.fchmod(f.fileno(),0o600);f.write(data.encode())
+                  def read(args):
+                      p=call([sys.executable,'-I',str(pyz),*args,'--hub','pnp','--json'],
+                       stdin=subprocess.DEVNULL,capture_output=True,cwd=d,timeout=45,
+                       env={'PATH':'/usr/bin:/bin','HOME':d,'OG_HOME':d,'OG_MODEL':'deterministic','OG_AUTO_UPDATE':'0','OG_RUNTIME':'docker'})
+                      try:v=json.loads(p.stdout)
+                      except (TypeError,ValueError):return None,'unknown_reply'
+                      if not isinstance(v,dict):return None,'unknown_reply'
+                      if p.returncode or v.get('ok') is not True:
+                          return None,{'not-signed-in':'not_signed_in','revoked':'revoked','login-pending':'login_pending',
+                              'network-unavailable':'network','key-unsafe':'key_rejected','rate':'limited'}.get(v.get('refused'),'unresolved')
+                      return v,None
+                  for args in (['auth','status'],['agent','list'],['status']):
+                      v,problem=read(args)
+                      if problem:return problem
+                      if args[0]=='auth' and v.get('signed_in') is False:return 'not_signed_in'
+                      if args[0]=='auth':
+                          account=v.get('account')
+                          if not isinstance(account,str) or not account:return 'missing_account'
+                      if args[0]=='agent':
+                          rows=[a for a in v['agents'] if a.get('revoked') is not True]
+                          if len(rows)!=1 or rows[0].get('name')!='mac' or rows[0].get('revoked') is not False:return 'agent_conflict'
+                          row=rows[0]
+                          if not all(isinstance(row.get(k),str) and row[k] for k in ('agent','address')):return 'agent_incomplete'
+                          pin=hashlib.sha256(json.dumps([account,row['agent'],row['address']],separators=(',',':')).encode()).hexdigest()
+                          if not hmac.compare_digest(pin,env.pop('ACCOUNT_PIN','')):return 'account_mismatch'
+                      elif v.get('user_public_name')!=OWNER or v.get('agent_name') not in (None,'mac'):return 'identity_conflict'
+                      elif args[0]=='auth' and v.get('signed_in') is not True:return 'not_signed_in'
+                      elif args[0]=='status':
+                          if v.get('stale') or v.get('trust',{}).get('standing')!='good' or v['others']['takes']!=0:return 'reconcile_account'
+                          if (v['takes'] or v['queued']) and not parcel:return 'read_orders'
+                  if parcel and env.get('REQUEST'):
+                      t,b=parcel
+                      def permission(verb):
+                          return (eligible(env) and exact(t['run']) and token_for(t)==env['REQUEST'] and
+                                  t['head']==env['GITHUB_SHA'] and t['scope'] in ('publish-proof','readback') and
+                                  t['principal']=='original-R4' and t['issued_ms']<=ms()<t['valid_until_ms']
+                                  and t['check_ms']>0 and t['submission_ms']>0
+                                  and (verb in ('identity','setup') or (t['scope']=='publish-proof' or verb=='test') and authorized(io,t,int(env['GITHUB_RUN_ID']),verb)))
+                      if not permission('identity'):return 'unbound'
+                      io=Official(Path(d),pyz,t,permission,True)
+                      run=int(env['GITHUB_RUN_ID'])
+                      result='uncertain'
+                      try:
+                          if t['scope']=='readback':
+                              result='bound_read' if permission('test') else 'no_mandate'
+                              io.diagnosis=bytes.fromhex(t['run']) if result=='bound_read' else b''
+                          else:
+                              result=business(t,b,io)
+                      except Exception:
+                          if 'submit' in io.sent:result='reconcile_submission'
+                          elif io.sent:result='reconcile_lease'
+                          else:result='environment'
+                      if call is subprocess.run:report(io,t,run,result)
+                      return result
+                  return 'identity_read'
+          if __name__=='__main__':
+              os.umask(0o077)
+              READ_DEPLOY=os.environ.pop('READ_DEPLOY','')
+              canary=os.environ.pop('SAFE_TEST','')
+              if canary and eligible(os.environ):
+                  if os.environ.get('OFFICIAL_KEY') or not re.fullmatch('[a-f0-9]{64}',canary) or hashlib.sha256(canary.encode()).hexdigest()!=os.environ.get('EXPECTED_CANARY'):sys.exit(1)
+                  print('CANARY_BOUND')
+                  sys.exit(0)
+              try:
+                  if not eligible(os.environ):sys.exit(1)
+                  delivery=parcel()
+                  if delivery:print('PARCEL_BOUND')
+                  if os.environ.get('REQUEST') and not delivery:raise ValueError
+                  code=probe(os.environ,parcel=delivery) if sys.platform=='linux' and sys.flags.isolated else 'untrusted_run'
+              except subprocess.TimeoutExpired:code='network_timeout'
+              except BaseException:code='unresolved'
+              print('CONTEXT_CONFIRMED' if code in ('bound_read','identity_read','read_orders') else 'RELEASE_ENDED')
+              raise SystemExit(0 if code in ('identity_read','read_orders','bound_read','received','upstream_hold','unavailable','returned') else 1)
+          PROGRAM
+      - name: Check identity and fulfill a bound proof release, if any
+        if: github.sha == vars.APPROVED_HEAD && github.workflow_sha == github.sha
+        shell: bash
+        env:
+          APPROVED_HEAD: ${{ vars.APPROVED_HEAD }}
+          OFFICIAL_KEY: ${{ secrets.OG_PNP_AUTH }}
+          EXPECTED_CANARY: ${{ vars.CANARY_DIGEST }}
+          SAFE_TEST: ${{ secrets.RELEASE_CANARY }}
+          READ_DEPLOY: ${{ github.token }}
+          REQUEST: ${{ inputs.release }}
+          ACCOUNT_PIN: ${{ secrets.OG_ACCOUNT_PIN }}
+          MANIFEST_PIN: ${{ secrets.OG_PARCEL }}
+          DATA_00: ${{ secrets.OG_DATA_00 }}
+          DATA_01: ${{ secrets.OG_DATA_01 }}
+          DATA_02: ${{ secrets.OG_DATA_02 }}
+          DATA_03: ${{ secrets.OG_DATA_03 }}
+          DATA_04: ${{ secrets.OG_DATA_04 }}
+          DATA_05: ${{ secrets.OG_DATA_05 }}
+          DATA_06: ${{ secrets.OG_DATA_06 }}
+          DATA_07: ${{ secrets.OG_DATA_07 }}
+          DATA_08: ${{ secrets.OG_DATA_08 }}
+          DATA_09: ${{ secrets.OG_DATA_09 }}
+          DATA_10: ${{ secrets.OG_DATA_10 }}
+          DATA_11: ${{ secrets.OG_DATA_11 }}
+          DATA_12: ${{ secrets.OG_DATA_12 }}
+          DATA_13: ${{ secrets.OG_DATA_13 }}
+          DATA_14: ${{ secrets.OG_DATA_14 }}
+          DATA_15: ${{ secrets.OG_DATA_15 }}
+          DATA_16: ${{ secrets.OG_DATA_16 }}
+          DATA_17: ${{ secrets.OG_DATA_17 }}
+          DATA_18: ${{ secrets.OG_DATA_18 }}
+          DATA_19: ${{ secrets.OG_DATA_19 }}
+          DATA_20: ${{ secrets.OG_DATA_20 }}
+          DATA_21: ${{ secrets.OG_DATA_21 }}
+          DATA_22: ${{ secrets.OG_DATA_22 }}
+          DATA_23: ${{ secrets.OG_DATA_23 }}
+          DATA_24: ${{ secrets.OG_DATA_24 }}
+          DATA_25: ${{ secrets.OG_DATA_25 }}
+          DATA_26: ${{ secrets.OG_DATA_26 }}
+          DATA_27: ${{ secrets.OG_DATA_27 }}
+          DATA_28: ${{ secrets.OG_DATA_28 }}
+          DATA_29: ${{ secrets.OG_DATA_29 }}
+          DATA_30: ${{ secrets.OG_DATA_30 }}
+          DATA_31: ${{ secrets.OG_DATA_31 }}
+          DATA_32: ${{ secrets.OG_DATA_32 }}
+          DATA_33: ${{ secrets.OG_DATA_33 }}
+          DATA_34: ${{ secrets.OG_DATA_34 }}
+          DATA_35: ${{ secrets.OG_DATA_35 }}
+          DATA_36: ${{ secrets.OG_DATA_36 }}
+          DATA_37: ${{ secrets.OG_DATA_37 }}
+          DATA_38: ${{ secrets.OG_DATA_38 }}
+          DATA_39: ${{ secrets.OG_DATA_39 }}
+          DATA_40: ${{ secrets.OG_DATA_40 }}
+          DATA_41: ${{ secrets.OG_DATA_41 }}
+          DATA_42: ${{ secrets.OG_DATA_42 }}
+          DATA_43: ${{ secrets.OG_DATA_43 }}
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          echo '4ba428c57fc5bb056e45819dc0a2260bf77485c35887fc53eaf75dbfbfc89160  '"$RUNNER_TEMP/publish.py" | sha256sum -c -
+          exec /usr/bin/python3 -I -B "$RUNNER_TEMP/publish.py"
